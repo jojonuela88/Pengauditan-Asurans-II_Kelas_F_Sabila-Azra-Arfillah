@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Living Book 3D: Audit Saldo Piutang PT Galva Elektronika Presisi (Ch. 16)</title>
+<style>
+  :root {
+    --paper-base: #fdfbf7;
+    --paper-edge: #e4dcc8;
+    --paper-line: #efe8d8;
+    --ink-dark: #2b2b2b;
+    --ink-muted: #5a554c;
+    --accent-red: #b83227;
+    --accent-blue: #1f618d;
+    --accent-gold: #c7930a;
+    --accent-green: #1e8449;
+    --card-bg: #fcf8ef;
+    --card-border: #dcd2bc;
+    --card-shadow: rgba(0, 0, 0, 0.16);
+    --bg-stage: radial-gradient(circle at center, #263544 0%, #141d26 100%);
+  }
+
+  body.dark-mode {
+    --paper-base: #1e2229;
+    --paper-edge: #313844;
+    --paper-line: #282d37;
+    --ink-dark: #e6e8ec;
+    --ink-muted: #aeb6c2;
+    --card-bg: #262b34;
+    --card-border: #3c4452;
+    --card-shadow: rgba(0, 0, 0, 0.45);
+    --bg-stage: radial-gradient(circle at center, #0f1318 0%, #07090c 100%);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Georgia, serif; }
+
+  body {
+    background: var(--bg-stage);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-dark);
+    padding: 18px;
+    transition: background 0.3s ease;
+  }
+
+  /* Toolbar Atas */
+  .toolbar {
+    width: 100%;
+    max-width: 1140px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+    padding: 10px 18px;
+    border-radius: 12px;
+    margin-bottom: 18px;
+    color: #f4f6f7;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  }
+  .toolbar h1 { font-size: 1.05rem; letter-spacing: 0.4px; }
+  .toolbar small { font-size: 0.78rem; opacity: 0.85; display: block; }
+  .toolbar-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .btn-tool {
+    background: #34495e;
+    color: #fff;
+    border: none;
+    padding: 7px 13px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition: background 0.2s, transform 0.15s;
+  }
+  .btn-tool:hover { background: #1f618d; transform: translateY(-1px); }
+
+  /* Panggung Buku 3D */
+  .book-stage {
+    perspective: 2200px;
+    width: 100%;
+    max-width: 1140px;
+    height: 670px;
+    position: relative;
+  }
+
+  .book-container {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+  }
+
+  .book-spread {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    opacity: 0;
+    pointer-events: none;
+    transform: rotateY(-14deg) scale(0.98);
+    transition: opacity 0.45s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .book-spread.active {
+    opacity: 1;
+    pointer-events: auto;
+    transform: rotateY(0deg) scale(1);
+  }
+
+  .page {
+    width: 50%;
+    height: 100%;
+    background-color: var(--paper-base);
+    background-image:
+      linear-gradient(to bottom, transparent 27px, var(--paper-line) 28px),
+      linear-gradient(90deg, rgba(0,0,0,0.03) 0%, transparent 7%);
+    background-size: 100% 28px, 100% 100%;
+    padding: 30px 36px;
+    overflow-y: auto;
+    position: relative;
+  }
+
+  .page-left {
+    border-radius: 12px 0 0 12px;
+    border-right: 2px solid var(--paper-edge);
+    box-shadow: inset -18px 0 28px rgba(0,0,0,0.08), 0 12px 30px rgba(0,0,0,0.4);
+  }
+  .page-right {
+    border-radius: 0 12px 12px 0;
+    border-left: 2px solid var(--paper-edge);
+    box-shadow: inset 18px 0 28px rgba(0,0,0,0.08), 0 12px 30px rgba(0,0,0,0.4);
+  }
+
+  .chapter-tag {
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--accent-red);
+    letter-spacing: 1.4px;
+    margin-bottom: 4px;
+  }
+  h2.page-title {
+    font-size: 1.38rem;
+    color: var(--ink-dark);
+    margin-bottom: 14px;
+    border-bottom: 2px solid var(--ink-dark);
+    padding-bottom: 6px;
+  }
+  p.page-desc {
+    font-size: 0.9rem;
+    line-height: 1.58;
+    color: var(--ink-muted);
+    margin-bottom: 11px;
+  }
+
+  /* Sticky Note */
+  .sticky-note {
+    background: #fff8c6;
+    color: #3a320d;
+    padding: 11px 15px;
+    border-left: 5px solid #e1b12c;
+    box-shadow: 2px 4px 10px var(--card-shadow);
+    font-size: 0.84rem;
+    line-height: 1.48;
+    margin: 14px 0;
+    transform: rotate(-0.7deg);
+    border-radius: 3px;
+  }
+  body.dark-mode .sticky-note {
+    background: #3a3418;
+    color: #f5e9b5;
+    border-left-color: #d4ac0d;
+  }
+
+  /* Pop-Up Cardboard Model */
+  .popup-cardboard {
+    background: var(--card-bg);
+    border: 2px solid var(--card-border);
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 14px;
+    box-shadow: 0 10px 20px var(--card-shadow);
+    transform: translateZ(24px);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+  .popup-cardboard:hover {
+    transform: translateZ(36px) translateY(-2px);
+    box-shadow: 0 14px 26px var(--card-shadow);
+  }
+  .popup-cardboard h3 {
+    font-size: 1rem;
+    color: var(--accent-blue);
+    margin-bottom: 8px;
+  }
+  body.dark-mode .popup-cardboard h3 { color: #5dade2; }
+
+  /* Predict then Reveal Flap */
+  .flap-container {
+    background: rgba(31, 97, 141, 0.08);
+    border: 1px dashed var(--accent-blue);
+    border-radius: 8px;
+    margin: 12px 0;
+    overflow: hidden;
+  }
+  .flap-header {
+    background: rgba(31, 97, 141, 0.16);
+    padding: 10px 14px;
+    cursor: pointer;
+    font-size: 0.86rem;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    user-select: none;
+  }
+  .flap-body {
+    padding: 12px 14px;
+    font-size: 0.84rem;
+    line-height: 1.52;
+    background: var(--paper-base);
+    display: none;
+    border-top: 1px dashed var(--accent-blue);
+  }
+  .flap-container.open .flap-body {
+    display: block;
+    animation: flapReveal 0.28s ease;
+  }
+  @keyframes flapReveal {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Controls & Readouts */
+  .control-group { margin: 10px 0; }
+  .control-group label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    margin-bottom: 5px;
+  }
+  .control-slider {
+    width: 100%;
+    accent-color: var(--accent-red);
+    cursor: pointer;
+  }
+  .select-input {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--card-border);
+    background: #233140;
+    color: #fff;
+    font-size: 0.84rem;
+    cursor: pointer;
+  }
+  .calc-display {
+    background: #1c2833;
+    color: #ecf0f1;
+    padding: 11px 13px;
+    border-radius: 7px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.81rem;
+    line-height: 1.55;
+    margin-top: 8px;
+  }
+
+  /* Mini Table */
+  .mini-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+    margin: 10px 0;
+  }
+  .mini-table th, .mini-table td {
+    border: 1px solid var(--card-border);
+    padding: 6px 7px;
+    text-align: left;
+  }
+  .mini-table th { background: rgba(0, 0, 0, 0.06); }
+  body.dark-mode .mini-table th { background: rgba(255, 255, 255, 0.07); }
+
+  /* Quiz */
+  .quiz-option {
+    background: var(--paper-base);
+    border: 1px solid var(--card-border);
+    padding: 9px 12px;
+    border-radius: 6px;
+    margin-bottom: 7px;
+    cursor: pointer;
+    font-size: 0.84rem;
+    transition: all 0.2s;
+  }
+  .quiz-option:hover { border-color: var(--accent-blue); transform: translateX(3px); }
+  .quiz-option.correct { background: #d4efdf; border-color: #1e8449; color: #145a32; font-weight: 700; }
+  .quiz-option.wrong { background: #fadbd8; border-color: #b83227; color: #78281f; }
+  .quiz-feedback { font-size: 0.8rem; margin-top: 6px; font-weight: 600; display: none; }
+  .quiz-score-badge {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 16px;
+    background: var(--accent-gold);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.88rem;
+    margin-top: 8px;
+  }
+
+  /* Navigasi Bawah */
+  .nav-bar {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    margin-top: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .btn-nav {
+    background: #d35400;
+    color: #fff;
+    border: none;
+    padding: 9px 20px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    transition: all 0.2s;
+  }
+  .btn-nav:hover:not(:disabled) { background: #e67e22; transform: translateY(-2px); }
+  .btn-nav:disabled { background: #7f8c8d; cursor: not-allowed; }
+  .page-indicator { color: #ecf0f1; font-size: 0.88rem; font-weight: 600; }
+
+  /* Teacher Mode */
+  body.teacher-mode .toolbar, body.teacher-mode .nav-bar { display: none; }
+  body.teacher-mode .book-stage { max-width: 100vw; height: 95vh; }
+  body.teacher-mode .page-left { display: none; }
+  body.teacher-mode .page-right { width: 100%; border-radius: 12px; }
+  .btn-exit-teacher {
+    position: fixed; top: 14px; right: 14px; z-index: 999;
+    background: #c0392b; color: #fff; border: none; padding: 8px 14px;
+    border-radius: 6px; cursor: pointer; font-weight: 600; display: none;
+  }
+  body.teacher-mode .btn-exit-teacher { display: block; }
+
+  /* Responsive Mobile Stack */
+  @media (max-width: 860px) {
+    .book-stage { height: auto; min-height: 750px; }
+    .book-spread { position: relative; display: none; flex-direction: column; }
+    .book-spread.active { display: flex; }
+    .page { width: 100%; height: auto; border-radius: 10px !important; margin-bottom: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<button class="btn-exit-teacher" onclick="toggleTeacherMode()">Tutup Mode Pengajar (ESC)</button>
+
+<div class="toolbar">
+  <div>
+    <h1>📖 Living Book 3D: Audit Saldo Piutang PT Galva Elektronika Presisi (GEP)</h1>
+    <small>KKP Tahun Buku 2023 • Referensi Arens Ch. 16 (Tests of Details of Balances) &amp; SPAP/ISA</small>
+  </div>
+  <div class="toolbar-controls">
+    <button class="btn-tool" id="audioToggle" onclick="toggleAudio()">🔊 Suara: AKTIF</button>
+    <button class="btn-tool" id="darkToggle" onclick="toggleDarkMode()">🌙 Mode Gelap</button>
+    <button class="btn-tool" onclick="toggleTeacherMode()">👨‍🏫 Mode Pengajar</button>
+  </div>
+</div>
+
+<div class="book-stage">
+  <div class="book-container">
+
+    <!-- BAB 1: PERENCANAAN, MATERIALITAS & RISIKO DEBT COVENANT -->
+    <div class="book-spread active" id="chapter-1">
+      <div class="page page-left">
+        <div class="chapter-tag">BAB 1: FASE I — MATERIALITAS &amp; PENILAIAN RISIKO</div>
+        <h2 class="page-title">Tekanan Covenant &amp; Ambang Materialitas</h2>
+        <p class="page-desc">
+          PT Galva Elektronika Presisi (GEP), manufaktur semikonduktor &amp; PCB, melaporkan Penjualan Bersih <em>unaudited</em> 2023 sebesar <bdi dir="ltr"><strong>Rp 240.000.000.000</strong></bdi> dan Piutang Usaha Bruto <bdi dir="ltr"><strong>Rp 38.500.000.000</strong></bdi>.
+        </p>
+        <p class="page-desc">
+          Aset Lancar tercatat <bdi dir="ltr"><strong>Rp 68.400.000.000</strong></bdi> dan Liabilitas Lancar <bdi dir="ltr"><strong>Rp 30.000.000.000</strong></bdi>, menghasilkan <em>Current Ratio</em> awal <bdi dir="ltr"><strong>2,28x</strong></bdi>—sangat tipis di atas batas minimum perjanjian kredit bank (<bdi dir="ltr"><strong>2,25x</strong></bdi>).
+        </p>
+        <div class="sticky-note">
+          <strong>Catatan Risiko (SA 240 &amp; Arens Ch. 16):</strong> Tekanan mempertahankan <em>debt covenant</em> menciptakan insentif kuat bagi manajemen untuk mempercepat pengakuan penjualan dan menekan cadangan kerugian piutang (<bdi dir="ltr">2%</bdi> flat).
+        </div>
+        <p class="page-desc">
+          Pengendalian pisah batas dan otorisasi kredit dinilai lemah (<bdi dir="ltr">CUER &gt; TER</bdi>), sehingga pengujian rinci saldo (TDB) harus diperluas secara ketat.
+        </p>
+      </div>
+      <div class="page page-right">
+        <div class="chapter-tag">LAB SIMULASI INTERAKTIF</div>
+        <h2 class="page-title">Kalkulator Ambang Materialitas (SA 320)</h2>
+        
+        <div class="popup-cardboard">
+          <h3>⚖️ Matriks Materialitas Berbasis Penjualan Bersih</h3>
+          <p class="page-desc" style="font-size:0.82rem;">
+            Geser persentase <em>Planning Materiality</em> (PM) dari tolok ukur Penjualan Bersih (<bdi dir="ltr">Rp 240 Miliar</bdi>):
+          </p>
+          <div class="control-group">
+            <label>Persentase PM: <bdi dir="ltr"><span id="pmPercentLabel">1.0%</span></bdi></label>
+            <input type="range" class="control-slider" id="pmSlider" min="0.5" max="2.0" step="0.1" value="1.0" oninput="calcMateriality()">
+          </div>
+          <div class="calc-display" id="matCalcOutput">
+            Planning Materiality (PM): Rp 2.400.000.000<br>
+            Performance Materiality (TE 60%): Rp 1.440.000.000<br>
+            Trivial Threshold (SUM 5% TE): Rp 72.000.000
+          </div>
+        </div>
+
+        <div class="flap-container" onclick="toggleFlap(this)">
+          <div class="flap-header">
+            <span>❓ Tebak &amp; Buka: Miskonsepsi Konfirmasi Negatif</span>
+            <span>▼</span>
+          </div>
+          <div class="flap-body">
+            <strong>Miskonsepsi:</strong> "Jika pengendalian penjualan PT GEP lemah, auditor cukup memperbanyak jumlah konfirmasi negatif agar risikonya tertutup."<br>
+            <strong>Prinsip Arens Ch. 16:</strong> Konfirmasi negatif hanya boleh dipakai jika risiko salah saji material rendah dan pengendalian efektif. Saat kontrol lemah, memperbesar sampel konfirmasi negatif tetap menyesatkan—auditor wajib menggunakan <strong>Konfirmasi Positif</strong>!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BAB 2: KONFIRMASI EKSTERNAL POSITIF (SA 505) -->
+    <div class="book-spread" id="chapter-2">
+      <div class="page page-left">
+        <div class="chapter-tag">BAB 2: FASE III — KONFIRMASI PIUTANG (SA 505)</div>
+        <h2 class="page-title">Pengujian Konfirmasi Eksternal Positif</h2>
+        <p class="page-desc">
+          Sesuai Arens Ch. 16, konfirmasi piutang adalah pengujian rinci saldo terpenting untuk menguji asersi <strong>Existence</strong>, <strong>Accuracy</strong>, dan <strong>Cutoff</strong>.
+        </p>
+        <p class="page-desc">
+          Tim audit mengirimkan <bdi dir="ltr"><strong>45 konfirmasi positif</strong></bdi> yang mencakup <bdi dir="ltr"><strong>75%</strong></bdi> dari total saldo piutang PT GEP (<bdi dir="ltr">Rp 38,5 Miliar</bdi>). Investigasi lapangan menemukan pengecualian moneter besar pada 4 debitur utama serta temuan hak atas piutang pada 1 debitur.
+        </p>
+        <table class="mini-table">
+          <tr><th>Debitur</th><th>Saldo Buku</th><th>Selisih Audit</th></tr>
+          <tr><td>PT Makmur Jaya</td><td><bdi dir="ltr">Rp 4,80 M</bdi></td><td><bdi dir="ltr">(Rp 4,80 M)</bdi></td></tr>
+          <tr><td>PT Delta Circuit</td><td><bdi dir="ltr">Rp 3,50 M</bdi></td><td><bdi dir="ltr">(Rp 1,00 M)</bdi></td></tr>
+          <tr><td>CV Sinar Abadi</td><td><bdi dir="ltr">Rp 2,10 M</bdi></td><td><bdi dir="ltr">(Rp 2,10 M)</bdi></td></tr>
+          <tr><td>PT Astra Auto</td><td><bdi dir="ltr">Rp 6,20 M</bdi></td><td><bdi dir="ltr">(Rp 0,70 M)</bdi></td></tr>
+        </table>
+      </div>
+      <div class="page page-right">
+        <div class="chapter-tag">LAB INVESTIGASI KONFIRMASI</div>
+        <h2 class="page-title">Inspeksi Balasan Konfirmasi Debitur</h2>
+        
+        <div class="popup-cardboard">
+          <h3>✉️ Simulator Verifikasi Jawaban Konfirmasi</h3>
+          <p class="page-desc" style="font-size:0.82rem;">Pilih debitur untuk memeriksa bukti lapangan, asersi yang terlanggar, dan tindak lanjut KKP-C.100:</p>
+          <div class="control-group">
+            <select id="confirmSelect" class="select-input" onchange="inspectConfirmation()">
+              <option value="makmur">PT Makmur Jaya Mandiri (Buku: Rp 4,8 M | Jawab: Rp 0)</option>
+              <option value="delta">PT Delta Circuit Tech (Buku: Rp 3,5 M | Jawab: Rp 2,5 M)</option>
+              <option value="sinar">CV Sinar Abadi Solar (Buku: Rp 2,1 M | Status: Pailit)</option>
+              <option value="astra">PT Astra Auto Komponen (Buku: Rp 6,2 M | Jawab: Rp 5,5 M)</option>
+              <option value="sentosa">PT Sentosa Sukses Perkasa (Buku: Rp 1,4 M | Cocok)</option>
+            </select>
+          </div>
+          <div class="calc-display" id="confirmOutput">
+            Temuan: Pengiriman FOB Destination, barang baru tiba 5 Jan 2024.<br>
+            Klasifikasi: Penjualan Prematur (Belum Beralih Kendali)<br>
+            Asersi Terlanggar: Existence &amp; Cutoff<br>
+            Tindak Lanjut: Terbitkan AJE-01 (Batalkan Penjualan)
+          </div>
+        </div>
+
+        <div class="flap-container" onclick="toggleFlap(this)">
+          <div class="flap-header">
+            <span>❓ Tebak &amp; Buka: Mengapa Konfirmasi Tidak Mendeteksi Penjaminan?</span>
+            <span>▼</span>
+          </div>
+          <div class="flap-body">
+            <strong>Penjelasan Arens Ch. 16:</strong> Pelanggan (seperti PT Sentosa Sukses Perkasa) tidak mengetahui jika tagihan mereka telah dijaminkan (<em>pledged</em>) oleh PT GEP ke Bank Bukopin. Oleh karena itu, asersi <strong>Rights &amp; Presentation</strong> harus diuji lewat penelaahan notulen rapat direksi, kontrak pinjaman, dan konfirmasi bank—bukan konfirmasi pelanggan!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BAB 3: UJI PISAH BATAS (CUTOFF) & REKALKULASI ECL (PSAK 71) -->
+    <div class="book-spread" id="chapter-3">
+      <div class="page page-left">
+        <div class="chapter-tag">BAB 3: CUTOFF &amp; REALIZABLE VALUE</div>
+        <h2 class="page-title">Uji Pisah Batas &amp; Provisi ECL PSAK 71</h2>
+        <p class="page-desc">
+          Pengujian pisah batas penjualan (KKP-C.200) memeriksa faktur dan <em>Bill of Lading</em> (<bdi dir="ltr">BL</bdi>) akhir tahun. Faktur <bdi dir="ltr">INV-9901</bdi>, <bdi dir="ltr">INV-9903</bdi>, dan <bdi dir="ltr">INV-9904</bdi> terbukti belum beralih kendali per 31 Des 2023 sehingga dibatalkan sebesar <bdi dir="ltr"><strong>Rp 7,80 Miliar</strong></bdi>, diikuti pemulihan persediaan (<bdi dir="ltr">70%</bdi>) sebesar <bdi dir="ltr"><strong>Rp 5,46 Miliar</strong></bdi>.
+        </p>
+        <p class="page-desc">
+          Untuk menguji asersi <strong>Realizable Value</strong> (KKP-C.300), kebijakan manajemen sebesar <bdi dir="ltr">2%</bdi> flat (<bdi dir="ltr">Rp 770 Juta</bdi>) dinilai tidak memadai. Setelah penghapusan piutang pailit CV Sinar Abadi (<bdi dir="ltr">Rp 2,1 M</bdi>), akun cadangan mengalami <strong>defisit <bdi dir="ltr">Rp 1,33 Miliar</bdi></strong>.
+        </p>
+        <div class="sticky-note">
+          <strong>Rekalkulasi PSAK 71:</strong> Matriks ECL kolektif atas piutang terkoreksi (<bdi dir="ltr">Rp 26,9 M</bdi>) menuntut saldo cadangan akhir <bdi dir="ltr"><strong>Rp 1.113.000.000</strong></bdi>, sehingga wajib ditambah beban penurunan nilai <bdi dir="ltr"><strong>Rp 2.443.000.000</strong></bdi> (AJE-06).
+        </div>
+      </div>
+      <div class="page page-right">
+        <div class="chapter-tag">LAB CUTOFF &amp; MATRIKS UMUR PIUTANG</div>
+        <h2 class="page-title">Simulator Uji Pisah Batas &amp; ECL</h2>
+        
+        <div class="popup-cardboard">
+          <h3>🚚 Pemeriksa Dokumen Pisah Batas (KKP-C.200)</h3>
+          <select id="cutoffSelect" class="select-input" onchange="checkCutoff()">
+            <option value="9901">INV-9901 | 30 Des 23 | FOB Destination | Rp 4,80 M</option>
+            <option value="9902">INV-9902 | 29 Des 23 | FOB Shipping Point | Rp 0,85 M</option>
+            <option value="9903">INV-9903 | 31 Des 23 | FOB Shipping Point (Keluar 3 Jan 24) | Rp 1,25 M</option>
+            <option value="9904">INV-9904 | 31 Des 23 | FOB Destination (Tiba 4 Jan 24) | Rp 1,75 M</option>
+          </select>
+          <div class="calc-display" id="cutoffOutput">
+            BL-8838 keluar gudang 30/12/2023, tiba di pembeli 5/01/2024.<br>
+            Status: BATAL JUAL 2023 (Kendali belum berpindah saat FOB Destination)<br>
+            Koreksi: Kurangi Penjualan Rp 4,80 M &amp; Pulihkan Persediaan Rp 3,36 M.
+          </div>
+        </div>
+
+        <div class="popup-cardboard">
+          <h3>📊 Matriks Provisi ECL Terkoreksi (Total Piutang Rp 26,9 M)</h3>
+          <table class="mini-table">
+            <tr><th>Umur Piutang</th><th>Saldo Terkoreksi</th><th>% ECL</th><th>Cadangan</th></tr>
+            <tr><td>0–30 Hari</td><td><bdi dir="ltr">Rp 20,80 M</bdi></td><td><bdi dir="ltr">1%</bdi></td><td><bdi dir="ltr">Rp 208 Jt</bdi></td></tr>
+            <tr><td>31–60 Hari</td><td><bdi dir="ltr">Rp 3,60 M</bdi></td><td><bdi dir="ltr">5%</bdi></td><td><bdi dir="ltr">Rp 180 Jt</bdi></td></tr>
+            <tr><td>61–90 Hari</td><td><bdi dir="ltr">Rp 1,50 M</bdi></td><td><bdi dir="ltr">15%</bdi></td><td><bdi dir="ltr">Rp 225 Jt</bdi></td></tr>
+            <tr><td>&gt; 90 Hari</td><td><bdi dir="ltr">Rp 1,00 M</bdi></td><td><bdi dir="ltr">50%</bdi></td><td><bdi dir="ltr">Rp 500 Jt</bdi></td></tr>
+            <tr><th>Total</th><th><bdi dir="ltr">Rp 26,90 M</bdi></th><th>—</th><th><bdi dir="ltr">Rp 1.113 Jt</bdi></th></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- BAB 4: SCHEDULE AJE, DEBT COVENANT & FORMULASI OPINI -->
+    <div class="book-spread" id="chapter-4">
+      <div class="page page-left">
+        <div class="chapter-tag">BAB 4: FASE IV &amp; V — AJE &amp; DEBT COVENANT</div>
+        <h2 class="page-title">Dampak Jurnal Koreksi ke Rasio Likuiditas</h2>
+        <p class="page-desc">
+          Enam usulan jurnal penyesuaian (<bdi dir="ltr">AJE-01 s.d. AJE-06</bdi>) dengan total keseimbangan debet-kredit <bdi dir="ltr"><strong>Rp 19.503.000.000</strong></bdi> menurunkan nilai Piutang Bersih dari <bdi dir="ltr">Rp 37,73 M</bdi> menjadi <bdi dir="ltr"><strong>Rp 25,787 M</strong></bdi>.
+        </p>
+        <p class="page-desc">
+          Secara neto, Aset Lancar turun sebesar <bdi dir="ltr"><strong>Rp 5.783.000.000</strong></bdi> (dari <bdi dir="ltr">Rp 68,4 M</bdi> menjadi <bdi dir="ltr">Rp 62,617 M</bdi>), sementara Liabilitas Lancar tetap <bdi dir="ltr">Rp 30 Miliar</bdi>.
+        </p>
+        <div class="sticky-note">
+          <strong>Pelanggaran Covenant:</strong> <em>Current Ratio</em> terkoreksi merosot dari <bdi dir="ltr">2,28x</bdi> menjadi <bdi dir="ltr"><strong>2,087x</strong></bdi>, menembus ke bawah batas syarat minimum bank (<bdi dir="ltr">2,25x</bdi>)!
+        </div>
+        <p class="page-desc">
+          Kondisi ini menempatkan direksi PT GEP pada persimpangan kritis: membukukan seluruh koreksi serta meminta <em>waiver letter</em> dari bank, atau menolak AJE dan menghadapi <strong>Opini Tidak Wajar (Adverse Opinion)</strong>.
+        </p>
+      </div>
+      <div class="page page-right">
+        <div class="chapter-tag">LAB SIMULASI COVENANT &amp; OPINI</div>
+        <h2 class="page-title">Simulator Dampak AJE &amp; Pohon Opini (SA 705)</h2>
+        
+        <div class="popup-cardboard">
+          <h3>📉 Simulasi Current Ratio (Syarat Min: <bdi dir="ltr">2,25x</bdi>)</h3>
+          <div style="font-size:0.81rem; line-height:1.7;">
+            <label><input type="checkbox" id="aje12" checked onchange="calcCovenant()"> AJE-01 &amp; 02: Cutoff Piutang -7,8 M &amp; Persediaan +5,46 M (Net -2,34 M)</label><br>
+            <label><input type="checkbox" id="aje3" checked onchange="calcCovenant()"> AJE-03: Retur PT Delta Circuit (-1,00 M)</label><br>
+            <label><input type="checkbox" id="aje4" checked onchange="calcCovenant()"> AJE-04: Cash Cutoff PT Astra Auto (Kas +0,7 M, Piutang -0,7 M = Net 0)</label><br>
+            <label><input type="checkbox" id="aje56" checked onchange="calcCovenant()"> AJE-05 &amp; 06: Write-off &amp; Tambahan Provisi ECL (-2,443 M)</label>
+          </div>
+          <div class="calc-display" id="covenantOutput">
+            Aset Lancar Terkoreksi: Rp 62.617.000.000<br>
+            Current Ratio: 2,087x — STATUS: MELANGGAR COVENANT (&lt; 2,25x)
+          </div>
+        </div>
+
+        <div class="popup-cardboard">
+          <h3>🏛️ Penentu Opini Auditor Independen</h3>
+          <select id="opinionSelect" class="select-input" onchange="calcOpinion()">
+            <option value="s1">Skenario 1: Klien Terima AJE + Dapat Waiver Letter Bank</option>
+            <option value="s2">Skenario 2: Klien Terima AJE Tanpa Waiver Letter Bank</option>
+            <option value="s3">Skenario 3: Klien Menolak Membukukan Usulan AJE</option>
+          </select>
+          <div class="calc-display" id="opinionOutput">
+            Opini: WAJAR TANPA PENGECUALIAN + Emphasis of Matter<br>
+            Dasar: Bebas salah saji material; dispensasi bank mencegah jatuh tempo hutang.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BAB 5: TANTANGAN EVALUASI AUDIT CHAPTER 16 -->
+    <div class="book-spread" id="chapter-5">
+      <div class="page page-left">
+        <div class="chapter-tag">BAB 5: TANTANGAN KOMPETENSI AUDITOR</div>
+        <h2 class="page-title">Misi Akhir: Uji Penguasaan Chapter 16</h2>
+        <p class="page-desc">
+          Selamat tiba di bab penutup! Uji pemahaman Anda mengenai pengujian rinci saldo piutang PT Galva Elektronika Presisi dan metodologi Arens Chapter 16.
+        </p>
+        <p class="page-desc">
+          Pilih jawaban paling tepat pada kartu tantangan di halaman kanan untuk memperoleh umpan balik korektif langsung serta rating bintang profesional.
+        </p>
+        <div class="sticky-note">
+          <strong>Target Kinerja:</strong> Raih skor penuh <bdi dir="ltr">3 / 3</bdi> untuk membuktikan kesiapan Anda menangani penugasan audit piutang kompleks di lapangan!
+        </div>
+        <div style="text-align:center; margin-top:20px;">
+          <div id="starDisplay" style="font-size:2rem;">☆ ☆ ☆</div>
+          <div class="quiz-score-badge" id="scoreBadge">Skor Anda: 0 / 3</div>
+        </div>
+      </div>
+      <div class="page page-right">
+        <div class="chapter-tag">MINI CHALLENGE — SKORING OTOMATIS</div>
+        <h2 class="page-title">Evaluasi Kasus PT GEP</h2>
+        
+        <div class="popup-cardboard">
+          <p style="font-size:0.84rem; font-weight:600; margin-bottom:8px;">
+            1. Mengapa faktur INV-9901 (Rp 4,8 Miliar, FOB Destination) yang dikirim 30 Des 2023 dan tiba 5 Jan 2024 harus dibatalkan dari penjualan 2023?
+          </p>
+          <div class="quiz-option" onclick="answerQuiz(this, false, 1, 'Salah: Tanggal penagihan faktur tidak menentukan pengakuan pendapatan pada syarat FOB Destination.')">A. Karena faktur belum dicetak sebelum tanggal 31 Desember.</div>
+          <div class="quiz-option" onclick="answerQuiz(this, true, 1, 'Benar! Pada syarat FOB Destination, kendali dan risiko baru beralih saat barang tiba di lokasi pembeli (5 Jan 2024).')">B. Karena kendali barang belum beralih ke pembeli per 31 Des 2023.</div>
+          <div class="quiz-option" onclick="answerQuiz(this, false, 1, 'Salah: Penurunan nilai piutang terkait kolektibilitas, bukan pisah batas pengiriman.')">C. Karena melanggar asersi Realizable Value.</div>
+          <div class="quiz-feedback" id="fb-1"></div>
+        </div>
+
+        <div class="popup-cardboard">
+          <p style="font-size:0.84rem; font-weight:600; margin-bottom:8px;">
+            2. Setelah menghapus piutang pailit CV Sinar Abadi (Rp 2,1 M) dari cadangan awal (Rp 770 Jt), berapa tambahan beban ECL (AJE-06) agar saldo cadangan mencapai Rp 1.113 Juta?
+          </p>
+          <div class="quiz-option" onclick="answerQuiz(this, false, 2, 'Salah: Rp 343 Jt belum memperhitungkan defisit Rp 1,33 M akibat penghapusan buku.')">A. Rp 343.000.000</div>
+          <div class="quiz-option" onclick="answerQuiz(this, true, 2, 'Tepat! Defisit Rp 1,33 M + target saldo akhir Rp 1,113 M = Rp 2,443 Miliar.')">B. Rp 2.443.000.000</div>
+          <div class="quiz-option" onclick="answerQuiz(this, false, 2, 'Salah: Rp 1,113 M adalah target saldo akhir cadangan, bukan beban tambahannya.')">C. Rp 1.113.000.000</div>
+          <div class="quiz-feedback" id="fb-2"></div>
+        </div>
+
+        <div class="popup-cardboard">
+          <p style="font-size:0.84rem; font-weight:600; margin-bottom:8px;">
+            3. Jika direksi PT GEP menolak seluruh usulan AJE (selisih neto aset lancar Rp 5,783 M &gt; PM Rp 2,4 M) demi menjaga rasio covenant, opini apa yang wajib diterbitkan?
+          </p>
+          <div class="quiz-option" onclick="answerQuiz(this, false, 3, 'Salah: Qualified hanya untuk salah saji material yang tidak pervasif.')">A. Qualified Opinion</div>
+          <div class="quiz-option" onclick="answerQuiz(this, true, 3, 'Benar! Salah saji melampaui PM dan bersifat pervasif terhadap kepatuhan solvabilitas entitas.')">B. Adverse Opinion (Opini Tidak Wajar)</div>
+          <div class="quiz-option" onclick="answerQuiz(this, false, 3, 'Salah: Disclaimer hanya untuk pembatasan ruang lingkup atau ketidakindependensian.')">C. Disclaimer of Opinion</div>
+          <div class="quiz-feedback" id="fb-3"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Navigasi -->
+<div class="nav-bar">
+  <button class="btn-nav" id="btnPrev" onclick="changeChapter(-1)" disabled>◀ Bab Sebelumnya</button>
+  <span class="page-indicator" id="pageIndicator">Bab 1 dari 5</span>
+  <button class="btn-nav" id="btnNext" onclick="changeChapter(1)">Bab Selanjutnya ▶</button>
+</div>
+
+<script>
+  let currentChapter = 1;
+  const totalChapters = 5;
+  let audioEnabled = true;
+  let quizScore = 0;
+  const answered = {};
+
+  // Web Audio API: Sintesis Suara Lipatan Kertas
+  let audioCtx = null;
+  function playPaperFlip() {
+    if (!audioEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const len = audioCtx.sampleRate * 0.14;
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+      }
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 1350;
+      filter.Q.value = 1.4;
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.14);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      src.start();
+    } catch (e) {}
+  }
+
+  function toggleAudio() {
+    audioEnabled = !audioEnabled;
+    document.getElementById('audioToggle').innerText = audioEnabled ? '🔊 Suara: AKTIF' : '🔇 Suara: BISU';
+  }
+
+  function toggleDarkMode() {
+    document.body.classList.toggle('dark-mode');
+    const isDark = document.body.classList.contains('dark-mode');
+    document.getElementById('darkToggle').innerText = isDark ? '☀️ Mode Terang' : '🌙 Mode Gelap';
+  }
+
+  function toggleTeacherMode() {
+    document.body.classList.toggle('teacher-mode');
+  }
+
+  function changeChapter(delta) {
+    const next = currentChapter + delta;
+    if (next < 1 || next > totalChapters) return;
+    document.getElementById(`chapter-${currentChapter}`).classList.remove('active');
+    currentChapter = next;
+    document.getElementById(`chapter-${currentChapter}`).classList.add('active');
+    playPaperFlip();
+    document.getElementById('btnPrev').disabled = (currentChapter === 1);
+    document.getElementById('btnNext').disabled = (currentChapter === totalChapters);
+    document.getElementById('pageIndicator').innerText = `Bab ${currentChapter} dari ${totalChapters}`;
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.body.classList.contains('teacher-mode')) toggleTeacherMode();
+    if (e.key === 'ArrowRight') changeChapter(1);
+    if (e.key === 'ArrowLeft') changeChapter(-1);
+  });
+
+  function toggleFlap(el) {
+    el.classList.toggle('open');
+    playPaperFlip();
+  }
+
+  const formatRp = (n) => (n < 0 ? '-Rp ' : 'Rp ') + Math.round(Math.abs(n)).toLocaleString('id-ID');
+
+  // Bab 1: Kalkulator Materialitas
+  function calcMateriality() {
+    const netSales = 240000000000;
+    const pct = parseFloat(document.getElementById('pmSlider').value);
+    document.getElementById('pmPercentLabel').innerText = pct.toFixed(1) + '%';
+    const pm = netSales * (pct / 100);
+    const te = pm * 0.60;
+    const sum = te * 0.05;
+    document.getElementById('matCalcOutput').innerHTML =
+      `Planning Materiality (PM): ${formatRp(pm)}<br>` +
+      `Performance Materiality (TE 60%): ${formatRp(te)}<br>` +
+      `Trivial Threshold (SUM 5% TE): ${formatRp(sum)}`;
+  }
+
+  // Bab 2: Simulator Konfirmasi Positif
+  function inspectConfirmation() {
+    const v = document.getElementById('confirmSelect').value;
+    const out = document.getElementById('confirmOutput');
+    const data = {
+      makmur: `Temuan: Pengiriman FOB Destination, barang baru tiba 5 Jan 2024.<br>Klasifikasi: Penjualan Prematur (Belum Beralih Kendali)<br>Asersi Terlanggar: Existence &amp; Cutoff<br>Tindak Lanjut: Terbitkan AJE-01 (Batalkan Penjualan)`,
+      delta: `Temuan: Retur 20.000 unit sirkuit cacat (RR-402 tgl 27 Des) belum diterbitkan Credit Memo.<br>Selisih Moneter: -Rp 1.000.000.000<br>Asersi Terlanggar: Accuracy &amp; Completeness Retur<br>Tindak Lanjut: Terbitkan AJE-03 (Retur Penjualan)`,
+      sinar: `Temuan: Debitur dinyatakan pailit inkrah sejak Okt 2023. Manajemen menolak hapus buku.<br>Selisih Moneter: -Rp 2.100.000.000<br>Asersi Terlanggar: Realizable Value<br>Tindak Lanjut: Terbitkan AJE-05 (Write-off Piutang)`,
+      astra: `Temuan: Transfer pelunasan BCA 30 Des 2023 baru dibukukan kasir 4 Jan 2024.<br>Selisih Moneter: -Rp 700.000.000<br>Asersi Terlanggar: Cash Cutoff &amp; Completeness Kas<br>Tindak Lanjut: Terbitkan AJE-04 (Kas Masuk)`,
+      sentosa: `Temuan: Saldo Rp 1,4 Miliar cocok, namun piutang dijaminkan ke Bank Bukopin.<br>Selisih Moneter: Rp 0<br>Asersi Terlanggar: Rights &amp; Presentation<br>Tindak Lanjut: Wajib Pengungkapan Penuh di CALK`
+    };
+    out.innerHTML = data[v];
+  }
+
+  // Bab 3: Simulator Cutoff
+  function checkCutoff() {
+    const v = document.getElementById('cutoffSelect').value;
+    const out = document.getElementById('cutoffOutput');
+    const data = {
+      '9901': `BL-8838 keluar gudang 30/12/2023, tiba di pembeli 5/01/2024.<br>Status: <span style="color:#e74c3c;font-weight:bold;">BATAL JUAL 2023</span> (FOB Destination — kendali belum beralih).<br>Koreksi: Kurangi Penjualan Rp 4,80 M &amp; Pulihkan Persediaan Rp 3,36 M.`,
+      '9902': `BL-8840 keluar gudang 29/12/2023 dengan syarat FOB Shipping Point.<br>Status: <span style="color:#2ecc71;font-weight:bold;">BENAR 2023</span> (Kendali sudah beralih saat pengiriman 29 Des).<br>Koreksi: Tidak ada.`,
+      '9903': `BL-8845 difakturkan 31/12/2023, namun fisik barang baru keluar gudang 3/01/2024.<br>Status: <span style="color:#e74c3c;font-weight:bold;">BATAL JUAL 2023</span> (Belum ada penyerahan fisik di 2023).<br>Koreksi: Kurangi Penjualan Rp 1,25 M &amp; Pulihkan Persediaan Rp 0,875 M.`,
+      '9904': `BL-8848 keluar gudang 31/12/2023, tiba di pembeli 4/01/2024 (FOB Destination).<br>Status: <span style="color:#e74c3c;font-weight:bold;">BATAL JUAL 2023</span> (Kendali baru beralih saat tiba 4 Jan 2024).<br>Koreksi: Kurangi Penjualan Rp 1,75 M &amp; Pulihkan Persediaan Rp 1,225 M.`
+    };
+    out.innerHTML = data[v];
+  }
+
+  // Bab 4: Simulator Debt Covenant & Opini
+  function calcCovenant() {
+    let ca = 68400000000;
+    const cl = 30000000000;
+    if (document.getElementById('aje12').checked) ca -= 2340000000;
+    if (document.getElementById('aje3').checked) ca -= 1000000000;
+    if (document.getElementById('aje56').checked) ca -= 2443000000;
+    const cr = (ca / cl).toFixed(3);
+    const status = cr < 2.25
+      ? `<span style="color:#e74c3c;font-weight:bold;">MELANGGAR COVENANT (&lt; 2,25x)</span>`
+      : `<span style="color:#2ecc71;font-weight:bold;">MEMENUHI COVENANT (&ge; 2,25x)</span>`;
+    document.getElementById('covenantOutput').innerHTML =
+      `Aset Lancar Terkoreksi: ${formatRp(ca)}<br>` +
+      `Current Ratio: ${cr}x — STATUS: ${status}`;
+  }
+
+  function calcOpinion() {
+    const s = document.getElementById('opinionSelect').value;
+    const out = document.getElementById('opinionOutput');
+    if (s === 's1') {
+      out.innerHTML = `Opini: <span style="color:#2ecc71;font-weight:bold;">WAJAR TANPA PENGECUALIAN</span> + Emphasis of Matter<br>Dasar: Bebas salah saji material; dispensasi tertulis bank mencegah reklasifikasi hutang.`;
+    } else if (s === 's2') {
+      out.innerHTML = `Opini: <span style="color:#f39c12;font-weight:bold;">WAJAR TANPA PENGECUALIAN</span> + Material Uncertainty Related to Going Concern<br>Dasar: Hutang jangka panjang direklasifikasi ke jangka pendek (PSAK 1), memicu keraguan kelangsungan usaha.`;
+    } else {
+      out.innerHTML = `Opini: <span style="color:#e74c3c;font-weight:bold;">OPINI TIDAK WAJAR (ADVERSE OPINION)</span><br>Dasar: Salah saji Rp 5,783 M melampaui PM (Rp 2,4 M) dan pervasif terhadap solvabilitas (SA 705).`;
+    }
+  }
+
+  // Bab 5: Kuis Tantangan
+  function answerQuiz(el, isCorrect, qId, msg) {
+    if (answered[qId]) return;
+    answered[qId] = true;
+    const options = el.parentElement.querySelectorAll('.quiz-option');
+    options.forEach(o => o.style.pointerEvents = 'none');
+
+    if (isCorrect) {
+      el.classList.add('correct');
+      quizScore++;
+    } else {
+      el.classList.add('wrong');
+    }
+
+    const fb = document.getElementById(`fb-${qId}`);
+    fb.innerText = msg;
+    fb.style.color = isCorrect ? '#1e8449' : '#b83227';
+    fb.style.display = 'block';
+
+    const stars = '⭐ '.repeat(quizScore) + '☆ '.repeat(3 - quizScore);
+    document.getElementById('starDisplay').innerText = stars.trim();
+    document.getElementById('scoreBadge').innerText = `Skor Anda: ${quizScore} / 3`;
+  }
+</script>
+</body>
+</html>
