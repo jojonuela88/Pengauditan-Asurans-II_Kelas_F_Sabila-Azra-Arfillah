@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Audit PT NDE</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        dark: '#0f172a',
+                        darker: '#0b1120',
+                        card: '#1e293b',
+                        brand: '#38bdf8',
+                        danger: '#ef4444',
+                        success: '#10b981',
+                        warning: '#f59e0b'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Styling untuk Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #475569;
+            border-radius: 2px;
+        }
+        /* Custom Checkbox */
+        .aje-checkbox:checked + div {
+            background-color: #38bdf8;
+            border-color: #38bdf8;
+        }
+    </style>
+</head>
+<body class="bg-darker text-slate-300 font-sans min-h-screen">
+
+    <!-- Navbar -->
+    <nav class="bg-card border-b border-slate-700 p-4 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="bg-brand/20 p-2 rounded-lg">
+                    <i class="fas fa-shield-halved text-brand text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-white">Auditor Command Center</h1>
+                    <p class="text-xs text-slate-400">Klien: PT Nusantara Distribusi Elektronika | Periode: 2023</p>
+                </div>
+            </div>
+            <div class="hidden md:flex gap-4">
+                <span class="bg-slate-700/50 px-3 py-1 rounded-full text-xs font-semibold"><i class="fas fa-file-invoice mr-1"></i> SPAP / ISA</span>
+                <span class="bg-slate-700/50 px-3 py-1 rounded-full text-xs font-semibold"><i class="fas fa-book mr-1"></i> Arens Ch. 14</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto p-4 py-8">
+        
+        <!-- KPI Row -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            <!-- KPI 1 -->
+            <div class="bg-card rounded-xl p-5 border border-slate-700 shadow-lg relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-4 opacity-10"><i class="fas fa-chart-line text-5xl text-brand"></i></div>
+                <h3 class="text-slate-400 text-sm font-semibold mb-1">Pertumbuhan Penjualan</h3>
+                <div class="text-2xl font-bold text-white mb-2">+ 1.72%</div>
+                <p class="text-xs text-brand">Rp 151.13 Miliar</p>
+            </div>
+            <!-- KPI 2 -->
+            <div class="bg-card rounded-xl p-5 border border-danger/50 shadow-lg shadow-danger/10 relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-4 opacity-10"><i class="fas fa-money-bill-wave text-5xl text-danger"></i></div>
+                <h3 class="text-slate-400 text-sm font-semibold mb-1">Lonjakan Piutang Usaha</h3>
+                <div class="text-2xl font-bold text-danger mb-2">+ 28.09%</div>
+                <p class="text-xs text-danger/80"><i class="fas fa-exclamation-triangle mr-1"></i> Anomali Signifikan</p>
+            </div>
+            <!-- KPI 3 -->
+            <div class="bg-card rounded-xl p-5 border border-danger/50 shadow-lg shadow-danger/10 relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-4 opacity-10"><i class="fas fa-calendar-day text-5xl text-danger"></i></div>
+                <h3 class="text-slate-400 text-sm font-semibold mb-1">Days Sales Outstanding (DSO)</h3>
+                <div class="text-2xl font-bold text-danger mb-2">60 Hari</div>
+                <p class="text-xs text-danger/80"><i class="fas fa-arrow-up mr-1"></i> Naik dari 47 Hari</p>
+            </div>
+            <!-- KPI 4 -->
+            <div class="bg-card rounded-xl p-5 border border-warning/50 shadow-lg relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-4 opacity-10"><i class="fas fa-lock-open text-5xl text-warning"></i></div>
+                <h3 class="text-slate-400 text-sm font-semibold mb-1">Risiko Pengendalian (CR)</h3>
+                <div class="text-2xl font-bold text-warning mb-2">TINGGI</div>
+                <p class="text-xs text-warning/80">Segregation of Duties Lemah</p>
+            </div>
+        </div>
+
+        <!-- Dashboard Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            
+            <!-- MODULE 1: Materiality -->
+            <div class="bg-card rounded-xl p-6 border border-slate-700 shadow-lg">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-lg font-bold text-white"><i class="fas fa-balance-scale text-brand mr-2"></i> Ambang Materialitas (SA 320)</h2>
+                    <span class="text-xs bg-slate-700 px-2 py-1 rounded text-slate-300">Tahap Perencanaan</span>
+                </div>
+                
+                <div class="mb-6">
+                    <div class="flex justify-between text-sm mb-2">
+                        <span>Basis PM: Penjualan Bersih</span>
+                        <span class="font-bold text-brand" id="pm-pct-label">1.0%</span>
+                    </div>
+                    <input type="range" id="pm-slider" min="0.5" max="2.0" step="0.1" value="1.0" oninput="calculateMateriality()">
+                    <div class="flex justify-between text-xs text-slate-500 mt-2">
+                        <span>0.5%</span><span>2.0%</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-3">
+                    <div class="bg-dark p-3 rounded-lg border border-slate-600 flex justify-between items-center">
+                        <div>
+                            <div class="text-xs text-slate-400">Planning Materiality (PM)</div>
+                            <div class="text-xs text-slate-500">Persentase dari Basis</div>
+                        </div>
+                        <div class="font-mono text-brand font-bold" id="val-pm">Rp 1.511.376.000</div>
+                    </div>
+                    <div class="bg-dark p-3 rounded-lg border border-slate-600 flex justify-between items-center">
+                        <div>
+                            <div class="text-xs text-slate-400">Performance Materiality (TE)</div>
+                            <div class="text-xs text-slate-500">60% dari PM</div>
+                        </div>
+                        <div class="font-mono text-success font-bold" id="val-te">Rp 906.825.600</div>
+                    </div>
+                    <div class="bg-dark p-3 rounded-lg border border-slate-600 flex justify-between items-center">
+                        <div>
+                            <div class="text-xs text-slate-400">Ambang Trivial (SUM)</div>
+                            <div class="text-xs text-slate-500">5% dari TE</div>
+                        </div>
+                        <div class="font-mono text-warning font-bold" id="val-sum">Rp 45.341.280</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODULE 2: 3-Way Match Simulator -->
+            <div class="bg-card rounded-xl p-6 border border-slate-700 shadow-lg">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-lg font-bold text-white"><i class="fas fa-file-circle-check text-brand mr-2"></i> Pengujian 3-Way Match</h2>
+                    <span class="text-xs bg-slate-700 px-2 py-1 rounded text-slate-300">Pengendalian (TOC)</span>
+                </div>
+
+                <div class="mb-6">
+                    <label class="block text-sm text-slate-400 mb-2">Pilih Sampel Transaksi Penjualan:</label>
+                    <select id="sample-select" onchange="update3WayMatch()" class="w-full bg-dark border border-slate-600 text-white rounded-lg p-3 outline-none focus:border-brand">
+                        <option value="S01">Sampel S-01 (INV-7701 - Rp 450 Juta)</option>
+                        <option value="S02">Sampel S-02 (INV-7702 - Rp 380 Juta) - Anomali</option>
+                        <option value="S06">Sampel S-06 (BL-6420 - Rp 340 Juta) - Anomali</option>
+                    </select>
+                </div>
+
+                <div class="flex flex-col gap-4">
+                    <!-- PO -->
+                    <div class="flex items-center gap-4">
+                        <div id="status-po-icon" class="w-10 h-10 rounded-full flex items-center justify-center bg-success/20 text-success border border-success/50">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <div class="flex-1 bg-dark p-3 rounded-lg border border-slate-600">
+                            <div class="text-sm font-semibold text-white">Purchase Order (PO)</div>
+                            <div id="status-po-text" class="text-xs text-slate-400">PO-9912 (Tersedia)</div>
+                        </div>
+                    </div>
+                    <!-- BOL -->
+                    <div class="flex items-center gap-4">
+                        <div id="status-bol-icon" class="w-10 h-10 rounded-full flex items-center justify-center bg-success/20 text-success border border-success/50">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <div class="flex-1 bg-dark p-3 rounded-lg border border-slate-600">
+                            <div class="text-sm font-semibold text-white">Bill of Lading (Fisik)</div>
+                            <div id="status-bol-text" class="text-xs text-slate-400">BL-6210 (Tersedia)</div>
+                        </div>
+                    </div>
+                    <!-- INV -->
+                    <div class="flex items-center gap-4">
+                        <div id="status-inv-icon" class="w-10 h-10 rounded-full flex items-center justify-center bg-success/20 text-success border border-success/50">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <div class="flex-1 bg-dark p-3 rounded-lg border border-slate-600">
+                            <div class="text-sm font-semibold text-white">Faktur Penjualan (ERP)</div>
+                            <div id="status-inv-text" class="text-xs text-slate-400">Tercatat Lengkap</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="match-conclusion" class="mt-4 p-3 rounded-lg bg-success/10 border border-success/30 text-success text-center text-sm font-semibold">
+                    Asersi Terpenuhi: Transaksi Valid
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Dashboard Grid Row 2 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+            
+            <!-- MODULE 3: AJE Simulator -->
+            <div class="bg-card rounded-xl p-6 border border-slate-700 shadow-lg lg:col-span-2">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-lg font-bold text-white"><i class="fas fa-calculator text-brand mr-2"></i> Usulan Jurnal Penyesuaian (AJE)</h2>
+                    <span class="text-xs bg-slate-700 px-2 py-1 rounded text-slate-300">Pengujian Substantif</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <p class="text-sm text-slate-400 mb-3">Pilih temuan audit untuk melihat dampak pada Laba Sebelum Pajak (EBT):</p>
+                        
+                        <label class="flex items-center gap-3 mb-3 cursor-pointer group">
+                            <div class="relative flex items-center">
+                                <input type="checkbox" id="aje1" class="aje-checkbox opacity-0 absolute h-5 w-5 cursor-pointer z-10" checked onchange="calculateAJE()">
+                                <div class="bg-dark border border-slate-500 rounded h-5 w-5 flex flex-shrink-0 justify-center items-center mr-2 focus-within:border-brand">
+                                    <svg class="fill-current hidden w-3 h-3 text-white pointer-events-none" viewBox="0 0 20 20"><path d="M0 11l2-2 5 5L18 3l2 2L7 18z"/></svg>
+                                </div>
+                            </div>
+                            <span class="text-sm text-slate-300 group-hover:text-white">AJE-01: Batal Penjualan Fiktif (-380 Jt)</span>
+                        </label>
+
+                        <label class="flex items-center gap-3 mb-3 cursor-pointer group">
+                            <div class="relative flex items-center">
+                                <input type="checkbox" id="aje2" class="aje-checkbox opacity-0 absolute h-5 w-5 cursor-pointer z-10" checked onchange="calculateAJE()">
+                                <div class="bg-dark border border-slate-500 rounded h-5 w-5 flex flex-shrink-0 justify-center items-center mr-2 focus-within:border-brand">
+                                    <svg class="fill-current hidden w-3 h-3 text-white pointer-events-none" viewBox="0 0 20 20"><path d="M0 11l2-2 5 5L18 3l2 2L7 18z"/></svg>
+                                </div>
+                            </div>
+                            <span class="text-sm text-slate-300 group-hover:text-white">AJE-02: Reklas Penjualan Aset (-650 Jt)</span>
+                        </label>
+
+                        <label class="flex items-center gap-3 mb-3 cursor-pointer group">
+                            <div class="relative flex items-center">
+                                <input type="checkbox" id="aje3" class="aje-checkbox opacity-0 absolute h-5 w-5 cursor-pointer z-10" checked onchange="calculateAJE()">
+                                <div class="bg-dark border border-slate-500 rounded h-5 w-5 flex flex-shrink-0 justify-center items-center mr-2 focus-within:border-brand">
+                                    <svg class="fill-current hidden w-3 h-3 text-white pointer-events-none" viewBox="0 0 20 20"><path d="M0 11l2-2 5 5L18 3l2 2L7 18z"/></svg>
+                                </div>
+                            </div>
+                            <span class="text-sm text-slate-300 group-hover:text-white">AJE-03: Akrual Pengiriman (+85 Jt)</span>
+                        </label>
+
+                        <label class="flex items-center gap-3 mb-3 cursor-pointer group">
+                            <div class="relative flex items-center">
+                                <input type="checkbox" id="aje4" class="aje-checkbox opacity-0 absolute h-5 w-5 cursor-pointer z-10" checked onchange="calculateAJE()">
+                                <div class="bg-dark border border-slate-500 rounded h-5 w-5 flex flex-shrink-0 justify-center items-center mr-2 focus-within:border-brand">
+                                    <svg class="fill-current hidden w-3 h-3 text-white pointer-events-none" viewBox="0 0 20 20"><path d="M0 11l2-2 5 5L18 3l2 2L7 18z"/></svg>
+                                </div>
+                            </div>
+                            <span class="text-sm text-slate-300 group-hover:text-white">AJE-06: Tambah Cad. Piutang (-497 Jt)</span>
+                        </label>
+                        
+                        <div class="mt-4 p-3 bg-dark/50 border border-slate-700 rounded-lg text-xs text-slate-400">
+                            *Note: INV-7703 (Rp 40 Jt) diabaikan karena berada di bawah ambang Trivial (SUM).
+                        </div>
+                    </div>
+                    
+                    <div class="flex flex-col justify-center items-center bg-dark p-4 rounded-xl border border-slate-600">
+                        <div class="text-center w-full mb-4">
+                            <div class="text-sm text-slate-400">Total Koreksi EBT:</div>
+                            <div class="text-3xl font-bold font-mono" id="aje-total-text" style="color: #ef4444;">-Rp 1.442 Jt</div>
+                        </div>
+                        
+                        <!-- Visual Gauge (Chart.js) -->
+                        <div class="relative w-full h-32">
+                            <canvas id="ajeChart"></canvas>
+                        </div>
+                        
+                        <div id="aje-conclusion" class="mt-4 w-full p-2 bg-danger/10 border border-danger/30 text-danger text-center text-xs font-semibold rounded">
+                            Melampaui TE (Rp 906 Juta) - Wajib Koreksi
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODULE 4: Opinion Decision -->
+            <div class="bg-card rounded-xl p-6 border border-slate-700 shadow-lg">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-lg font-bold text-white"><i class="fas fa-gavel text-brand mr-2"></i> Matriks Opini</h2>
+                    <span class="text-xs bg-slate-700 px-2 py-1 rounded text-slate-300">Pelaporan (SA 700)</span>
+                </div>
+
+                <label class="block text-sm text-slate-400 mb-2">Respons Manajemen terhadap AJE:</label>
+                <select id="opinion-select" onchange="updateOpinion()" class="w-full mb-6 bg-dark border border-slate-600 text-white rounded-lg p-3 outline-none focus:border-brand">
+                    <option value="accept">Menerima Seluruh Koreksi AJE</option>
+                    <option value="reject_part">Menolak Koreksi Pendapatan (Fiktif)</option>
+                    <option value="reject_all">Menolak Semua Koreksi (Fundamental)</option>
+                </select>
+
+                <div id="opinion-badge" class="w-full text-center p-4 rounded-xl border bg-success/20 border-success/50 text-success mb-4 transition-all duration-300">
+                    <i class="fas fa-certificate text-3xl mb-2"></i>
+                    <div class="font-bold text-lg">UNMODIFIED OPINION</div>
+                    <div class="text-xs mt-1">Wajar Tanpa Pengecualian</div>
+                </div>
+
+                <div class="bg-dark p-3 rounded-lg border border-slate-600 text-sm text-slate-300">
+                    <strong class="text-brand">Dasar Opini:</strong>
+                    <p id="opinion-reason" class="mt-1 text-xs">Laporan keuangan telah disesuaikan dan bebas dari salah saji material. Ditambahkan paragraf <em>Emphasis of Matter</em> atas lemahnya kontrol internal (Kasir).</p>
+                </div>
+            </div>
+
+        </div>
+        
+        <!-- Fraud Investigation Banner -->
+        <div class="bg-gradient-to-r from-danger/20 to-card border border-danger/30 rounded-xl p-5 shadow-lg flex flex-col md:flex-row items-center gap-6">
+            <div class="bg-danger text-white rounded-full w-14 h-14 flex items-center justify-center shrink-0 shadow-lg shadow-danger/40">
+                <i class="fas fa-user-secret text-2xl"></i>
+            </div>
+            <div class="flex-1">
+                <h3 class="text-lg font-bold text-white mb-1">Temuan Investigasi Kecurangan (Fraud) Kasir</h3>
+                <p class="text-sm text-slate-400">Ditemukan akibat perangkapan jabatan (Kasir memegang Buku Pembantu Piutang):</p>
+                <div class="flex flex-wrap gap-3 mt-3">
+                    <span class="bg-dark border border-danger/50 text-danger text-xs px-3 py-1 rounded-full"><i class="fas fa-money-bill-transfer mr-1"></i> Lapping Piutang (Rp 150 Jt)</span>
+                    <span class="bg-dark border border-danger/50 text-danger text-xs px-3 py-1 rounded-full"><i class="fas fa-eraser mr-1"></i> Penghapusan Palsu (Rp 210 Jt)</span>
+                    <span class="bg-dark border border-danger/50 text-danger text-xs px-3 py-1 rounded-full"><i class="fas fa-box-open mr-1"></i> Retur Fiktif (Rp 85 Jt)</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Checkbox styling logic embedded in HTML/CSS
+        const styleSheet = document.createElement("style");
+        styleSheet.innerText = `
+            .aje-checkbox:checked + div svg { display: block; }
+        `;
+        document.head.appendChild(styleSheet);
+
+        // Global Variables
+        let teValue = 906825600;
+        let chartInstance = null;
+
+        // INIT
+        window.onload = function() {
+            calculateMateriality();
+            initChart();
+            calculateAJE();
+        };
+
+        // --- MODULE 1: Materiality ---
+        function calculateMateriality() {
+            const netSales = 151137600000;
+            const pct = parseFloat(document.getElementById('pm-slider').value);
+            document.getElementById('pm-pct-label').innerText = pct.toFixed(1) + '%';
+            
+            const pm = netSales * (pct / 100);
+            const te = pm * 0.60;
+            teValue = te; // Update global
+            const sum = te * 0.05;
+            
+            const formatRp = (num) => 'Rp ' + Math.round(num).toLocaleString('id-ID');
+            document.getElementById('val-pm').innerText = formatRp(pm);
+            document.getElementById('val-te').innerText = formatRp(te);
+            document.getElementById('val-sum').innerText = formatRp(sum);
+            
+            // Trigger AJE recalculation if TE changes
+            calculateAJE();
+        }
+
+        // --- MODULE 2: 3-Way Match ---
+        function update3WayMatch() {
+            const val = document.getElementById('sample-select').value;
+            const poIcon = document.getElementById('status-po-icon');
+            const poText = document.getElementById('status-po-text');
+            const bolIcon = document.getElementById('status-bol-icon');
+            const bolText = document.getElementById('status-bol-text');
+            const invIcon = document.getElementById('status-inv-icon');
+            const invText = document.getElementById('status-inv-text');
+            const conclusion = document.getElementById('match-conclusion');
+
+            const setValid = (icon, isObj = true) => {
+                icon.className = "w-10 h-10 rounded-full flex items-center justify-center bg-success/20 text-success border border-success/50";
+                icon.innerHTML = '<i class="fas fa-check"></i>';
+            };
+            const setInvalid = (icon) => {
+                icon.className = "w-10 h-10 rounded-full flex items-center justify-center bg-danger/20 text-danger border border-danger/50 shadow-lg shadow-danger/20";
+                icon.innerHTML = '<i class="fas fa-times"></i>';
+            };
+
+            if (val === 'S01') {
+                setValid(poIcon); poText.innerText = "PO-9912 (Tersedia)";
+                setValid(bolIcon); bolText.innerText = "BL-6210 (Tersedia)";
+                setValid(invIcon); invText.innerText = "Tercatat Lengkap";
+                conclusion.className = "mt-4 p-3 rounded-lg bg-success/10 border border-success/30 text-success text-center text-sm font-semibold";
+                conclusion.innerHTML = '<i class="fas fa-shield-check mr-1"></i> Asersi Terpenuhi: Transaksi Valid';
+            } else if (val === 'S02') {
+                setInvalid(poIcon); poText.innerText = "Hanya Lisan / Tanpa Dokumen";
+                setInvalid(bolIcon); bolText.innerText = "TIDAK ADA FISIK BARANG";
+                setValid(invIcon); invText.innerText = "INV-7702 (Rp 380 Jt)";
+                conclusion.className = "mt-4 p-3 rounded-lg bg-danger/10 border border-danger/30 text-danger text-center text-sm font-semibold animate-pulse";
+                conclusion.innerHTML = '<i class="fas fa-triangle-exclamation mr-1"></i> Pelanggaran Asersi OCCURRENCE (Fiktif)';
+            } else if (val === 'S06') {
+                setValid(poIcon); poText.innerText = "PO-9988 (Tersedia)";
+                setValid(bolIcon); bolText.innerText = "BL-6420 (Barang Keluar)";
+                setInvalid(invIcon); invText.innerText = "BELUM DIFAKTURKAN";
+                conclusion.className = "mt-4 p-3 rounded-lg bg-warning/10 border border-warning/30 text-warning text-center text-sm font-semibold";
+                conclusion.innerHTML = '<i class="fas fa-triangle-exclamation mr-1"></i> Pelanggaran Asersi COMPLETENESS (Unrecorded)';
+            }
+        }
+
+        // --- MODULE 3: AJE Chart & Logic ---
+        function initChart() {
+            const ctx = document.getElementById('ajeChart').getContext('2d');
+            Chart.defaults.color = '#94a3b8';
+            Chart.defaults.font.family = 'Inter';
+            
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Batas TE', 'Total Koreksi'],
+                    datasets: [{
+                        label: 'Nilai (Jutaan Rupiah)',
+                        data: [906, 1442],
+                        backgroundColor: [
+                            'rgba(16, 185, 129, 0.2)', // Success for TE
+                            'rgba(239, 68, 68, 0.8)'   // Danger for Koreksi
+                        ],
+                        borderColor: [
+                            'rgba(16, 185, 129, 1)',
+                            'rgba(239, 68, 68, 1)'
+                        ],
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { beginAtZero: true, grid: { color: '#334155' } },
+                        y: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function calculateAJE() {
+            let total = 0;
+            if(document.getElementById('aje1').checked) total -= 380;
+            if(document.getElementById('aje2').checked) total -= 650;
+            if(document.getElementById('aje3').checked) total += 85;
+            if(document.getElementById('aje4').checked) total -= 497;
+            
+            const absTotal = Math.abs(total);
+            const teJuta = Math.round(teValue / 1000000);
+            
+            // Update Text
+            const color = absTotal > teJuta ? '#ef4444' : '#10b981'; // red if over TE, green if under
+            document.getElementById('aje-total-text').innerText = total < 0 ? `-Rp ${Math.abs(total)} Jt` : `+Rp ${total} Jt`;
+            document.getElementById('aje-total-text').style.color = color;
+            
+            // Update Conclusion
+            const conc = document.getElementById('aje-conclusion');
+            if (absTotal > teJuta) {
+                conc.className = "mt-4 w-full p-2 bg-danger/10 border border-danger/30 text-danger text-center text-xs font-semibold rounded";
+                conc.innerText = `Melampaui TE (Rp ${teJuta} Jt) - Material, Wajib Koreksi`;
+            } else {
+                conc.className = "mt-4 w-full p-2 bg-success/10 border border-success/30 text-success text-center text-xs font-semibold rounded";
+                conc.innerText = `Di Bawah TE (Rp ${teJuta} Jt) - Immaterial, Boleh Diakumulasi di SUM`;
+            }
+
+            // Update Chart
+            if(chartInstance) {
+                chartInstance.data.datasets[0].data[0] = teJuta;
+                chartInstance.data.datasets[0].data[1] = absTotal;
+                chartInstance.data.datasets[0].backgroundColor[1] = absTotal > teJuta ? 'rgba(239, 68, 68, 0.8)' : 'rgba(56, 189, 248, 0.8)';
+                chartInstance.data.datasets[0].borderColor[1] = absTotal > teJuta ? 'rgba(239, 68, 68, 1)' : 'rgba(56, 189, 248, 1)';
+                chartInstance.update();
+            }
+        }
+
+        // --- MODULE 4: Opinion Decision ---
+        function updateOpinion() {
+            const val = document.getElementById('opinion-select').value;
+            const badge = document.getElementById('opinion-badge');
+            const reason = document.getElementById('opinion-reason');
+
+            if (val === 'accept') {
+                badge.className = "w-full text-center p-4 rounded-xl border bg-success/20 border-success/50 text-success mb-4 transition-all duration-300";
+                badge.innerHTML = `
+                    <i class="fas fa-certificate text-3xl mb-2"></i>
+                    <div class="font-bold text-lg">UNMODIFIED OPINION</div>
+                    <div class="text-xs mt-1">Wajar Tanpa Pengecualian</div>
+                `;
+                reason.innerHTML = "Laporan keuangan telah disesuaikan (AJE diterima) dan bebas dari salah saji material. Ditambahkan paragraf <em>Emphasis of Matter</em> atas lemahnya kontrol internal kasir.";
+            } else if (val === 'reject_part') {
+                badge.className = "w-full text-center p-4 rounded-xl border bg-warning/20 border-warning/50 text-warning mb-4 transition-all duration-300";
+                badge.innerHTML = `
+                    <i class="fas fa-balance-scale-left text-3xl mb-2"></i>
+                    <div class="font-bold text-lg">QUALIFIED OPINION</div>
+                    <div class="text-xs mt-1">Wajar Dengan Pengecualian</div>
+                `;
+                reason.innerHTML = "Salah saji pendapatan melampaui Materialitas Pelaksanaan (TE), namun dampaknya terisolasi hanya pada akun Penjualan & Piutang, tidak pervasif terhadap seluruh laporan (SA 705).";
+            } else {
+                badge.className = "w-full text-center p-4 rounded-xl border bg-danger/20 border-danger/50 text-danger mb-4 transition-all duration-300 animate-pulse";
+                badge.innerHTML = `
+                    <i class="fas fa-ban text-3xl mb-2"></i>
+                    <div class="font-bold text-lg">ADVERSE OPINION</div>
+                    <div class="text-xs mt-1">Opini Tidak Wajar</div>
+                `;
+                reason.innerHTML = "Total salah saji yang tidak dikoreksi melampaui Planning Materiality (PM) keseluruhan dan terdapat indikasi Fraud (manajemen menolak koreksi kas). Mengancam integritas fundamental laporan keuangan.";
+            }
+        }
+    </script>
+</body>
+</html>

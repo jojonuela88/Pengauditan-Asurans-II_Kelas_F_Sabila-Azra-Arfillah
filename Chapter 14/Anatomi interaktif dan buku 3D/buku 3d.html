@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Living Book 3D: Audit Siklus Penjualan PT Nusantara Distribusi Elektronika</title>
+<style>
+  :root {
+    --paper-base: #fdfbf7;
+    --paper-edge: #e6decb;
+    --paper-line: #ece4d4;
+    --ink-dark: #232220;
+    --ink-muted: #59554e;
+    --accent-red: #c0392b;
+    --accent-blue: #2980b9;
+    --accent-gold: #d4ac0d;
+    --accent-green: #27ae60;
+    --card-shadow: rgba(0, 0, 0, 0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Georgia, serif; }
+  body {
+    background: radial-gradient(circle at center, #2c3e50 0%, #1a252f 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+    color: var(--ink-dark);
+    padding: 20px;
+  }
+
+  /* Toolbar Atas */
+  .toolbar {
+    width: 100%;
+    max-width: 1100px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(10px);
+    padding: 10px 20px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    color: #ecf0f1;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+  }
+  .toolbar h1 { font-size: 1.1rem; letter-spacing: 0.5px; }
+  .toolbar-controls { display: flex; gap: 10px; }
+  .btn-tool {
+    background: #34495e;
+    color: #fff;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+  }
+  .btn-tool:hover { background: #1abc9c; color: #fff; }
+
+  /* Panggung Buku 3D */
+  .book-stage {
+    perspective: 2200px;
+    width: 100%;
+    max-width: 1100px;
+    height: 650px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .book-container {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+  }
+
+  /* Halaman Buku */
+  .book-spread {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    opacity: 0;
+    pointer-events: none;
+    transform: rotateY(-15deg);
+    transition: opacity 0.5s, transform 0.7s;
+  }
+  .book-spread.active {
+    opacity: 1;
+    pointer-events: auto;
+    transform: rotateY(0deg);
+  }
+
+  .page {
+    width: 50%;
+    height: 100%;
+    background: var(--paper-base);
+    background-image: 
+      linear-gradient(90deg, rgba(0,0,0,0.04) 0%, transparent 8%),
+      radial-gradient(ellipse at center, rgba(255,255,255,0.6) 0%, rgba(230,222,203,0.3) 100%);
+    box-shadow: inset 0 0 30px rgba(0,0,0,0.05), 0 10px 30px rgba(0,0,0,0.4);
+    padding: 35px 40px;
+    overflow-y: auto;
+    position: relative;
+  }
+  .page-left {
+    border-radius: 12px 0 0 12px;
+    border-right: 2px solid var(--paper-edge);
+    box-shadow: inset -15px 0 25px rgba(0,0,0,0.07);
+  }
+  .page-right {
+    border-radius: 0 12px 12px 0;
+    border-left: 2px solid var(--paper-edge);
+    box-shadow: inset 15px 0 25px rgba(0,0,0,0.07);
+  }
+
+  /* Tipografi Buku */
+  .chapter-tag {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--accent-red);
+    letter-spacing: 1.5px;
+    margin-bottom: 5px;
+  }
+  h2.page-title {
+    font-size: 1.45rem;
+    color: var(--ink-dark);
+    margin-bottom: 15px;
+    border-bottom: 2px solid var(--ink-dark);
+    padding-bottom: 5px;
+  }
+  p.page-desc {
+    font-size: 0.92rem;
+    line-height: 1.6;
+    color: var(--ink-muted);
+    margin-bottom: 12px;
+  }
+
+  /* Catatan Tempel (Sticky Note) */
+  .sticky-note {
+    background: #fff9c4;
+    padding: 12px 16px;
+    border-left: 5px solid #fbc02d;
+    box-shadow: 2px 4px 10px var(--card-shadow);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    margin: 15px 0;
+    transform: rotate(-1deg);
+    border-radius: 2px;
+  }
+  .sticky-note strong { color: #b78103; }
+
+  /* Kartu Pop-Up 3D (Right Page) */
+  .popup-cardboard {
+    background: #fdfaf4;
+    border: 2px solid #dfd5be;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 15px;
+    box-shadow: 0 10px 20px var(--card-shadow), inset 0 0 15px rgba(0,0,0,0.02);
+    transform: translateZ(25px);
+    transition: transform 0.3s;
+  }
+  .popup-cardboard:hover {
+    transform: translateZ(40px) scale(1.01);
+  }
+  .popup-cardboard h3 {
+    font-size: 1.05rem;
+    color: var(--accent-blue);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Mekanisme 'Predict then Reveal' (Flap) */
+  .flap-container {
+    background: #eef2f7;
+    border: 1px dashed var(--accent-blue);
+    border-radius: 6px;
+    margin: 15px 0;
+    overflow: hidden;
+  }
+  .flap-header {
+    background: #d4e6f1;
+    padding: 10px 14px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .flap-body {
+    padding: 12px 14px;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    background: #fff;
+    display: none;
+    border-top: 1px solid #d4e6f1;
+  }
+  .flap-container.open .flap-body { display: block; animation: foldDown 0.3s ease; }
+  @keyframes foldDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Slider & Kontrol Interaktif */
+  .control-group {
+    margin: 10px 0;
+  }
+  .control-group label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: var(--ink-dark);
+  }
+  .control-slider {
+    width: 100%;
+    accent-color: var(--accent-red);
+    cursor: pointer;
+  }
+  .calc-display {
+    background: #2c3e50;
+    color: #ecf0f1;
+    padding: 10px;
+    border-radius: 6px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.82rem;
+    margin-top: 8px;
+  }
+
+  /* Tabel Mini KKP */
+  .mini-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+    margin: 10px 0;
+  }
+  .mini-table th, .mini-table td {
+    border: 1px solid #d7ccc8;
+    padding: 6px 8px;
+    text-align: left;
+  }
+  .mini-table th { background: #efebe9; }
+
+  /* Kuis Interaktif */
+  .quiz-option {
+    background: #fff;
+    border: 1px solid #ccc;
+    padding: 10px 12px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+  }
+  .quiz-option:hover { background: #f2f4f4; border-color: #3498db; }
+  .quiz-option.correct { background: #d4efdf; border-color: #27ae60; color: #1e8449; font-weight: bold; }
+  .quiz-option.wrong { background: #fadbd8; border-color: #e74c3c; color: #922b21; }
+  .quiz-score-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    background: var(--accent-gold);
+    color: #fff;
+    font-weight: bold;
+    font-size: 0.85rem;
+    margin-top: 5px;
+  }
+
+  /* Navigasi Bawah */
+  .nav-bar {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    margin-top: 20px;
+  }
+  .btn-nav {
+    background: #e67e22;
+    color: #fff;
+    border: none;
+    padding: 10px 22px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    transition: all 0.2s;
+  }
+  .btn-nav:hover { background: #d35400; transform: translateY(-2px); }
+  .btn-nav:disabled { background: #7f8c8d; cursor: not-allowed; transform: none; }
+  .page-indicator { color: #bdc3c7; font-size: 0.9rem; }
+
+  /* Teacher Mode Fullscreen */
+  body.teacher-mode .toolbar, body.teacher-mode .nav-bar { display: none; }
+  body.teacher-mode .book-stage { max-width: 100vw; height: 96vh; }
+  body.teacher-mode .page-left { display: none; }
+  body.teacher-mode .page-right { width: 100%; border-radius: 12px; }
+  .btn-exit-teacher {
+    position: fixed; top: 15px; right: 15px; z-index: 999;
+    background: #e74c3c; color: #fff; border: none; padding: 8px 15px;
+    border-radius: 6px; cursor: pointer; display: none;
+  }
+  body.teacher-mode .btn-exit-teacher { display: block; }
+</style>
+</head>
+<body>
+
+<button class="btn-exit-teacher" onclick="toggleTeacherMode()">Tutup Mode Pengajar (ESC)</button>
+
+<div class="toolbar">
+  <div>
+    <h1>📖 Living Book: Audit Siklus Penjualan PT NDE</h1>
+    <small style="opacity:0.8;">Berdasarkan SPAP / ISA & Arens Chapter 14</small>
+  </div>
+  <div class="toolbar-controls">
+    <button class="btn-tool" id="audioToggle" onclick="toggleAudio()">🔊 Suara: AKTIF</button>
+    <button class="btn-tool" onclick="toggleTeacherMode()">👨‍🏫 Mode Pengajar (Fokus Lab)</button>
+  </div>
+</div>
+
+<div class="book-stage">
+  <div class="book-container">
+
+    <!-- BAB 1: TEKA-TEKI ANOMALI AUDIT & PROSEDUR ANALITIS -->
+    <div class="book-spread active" id="chapter-1">
+      <div class="page page-left">
+        <div class="chapter-tag">BAB 1: PROSEDUR ANALITIS AWAL</div>
+        <h2 class="page-title">Misteri Lonjakan Piutang Usaha</h2>
+        <p class="page-desc">
+          Audit siklus penjualan PT Nusantara Distribusi Elektronika (NDE) tahun 2023 dimulai dengan analisis awal atas angka neraca yang janggal.
+        </p>
+        <p class="page-desc">
+          Penjualan bersih hanya tumbuh <bdi dir="ltr"><strong>1,72%</strong></bdi>, namun akun Piutang Usaha melonjak drastis hingga <bdi dir="ltr"><strong>28,09%</strong></bdi> (naik Rp 5,45 Miliar).
+        </p>
+        <div class="sticky-note">
+          <strong>Perhatian Auditor:</strong> Sesuai Arens Ch. 14, penurunan perputaran piutang (AR Turnover) dan peningkatan drastis <em>Days Sales Outstanding (DSO)</em> dari 47 hari ke 60 hari adalah sinyal merah klasik potensi penjualan fiktif atau kegagalan penagihan.
+        </div>
+        <p class="page-desc">
+          Manajemen juga memangkas rasio Cadangan Kerugian Piutang dari <bdi dir="ltr">5,0%</bdi> menjadi <bdi dir="ltr">3,0%</bdi> secara sepihak untuk mempercantik laba sebelum pajak.
+        </p>
+      </div>
+      <div class="page page-right">
+        <div class="chapter-tag">LAB SIMULASI INTERAKTIF</div>
+        <h2 class="page-title">Laboratorium Ambang Materialitas</h2>
+        
+        <div class="popup-cardboard">
+          <h3>⚖️ Penetapan Materialitas (SA 320)</h3>
+          <p class="page-desc" style="font-size:0.82rem;">
+            Geser persentase Planning Materiality (PM) berbasis tolok ukur Penjualan Bersih Unaudited (<bdi dir="ltr">Rp 151.137.600.000</bdi>):
+          </p>
+          <div class="control-group">
+            <label>Persentase PM: <span id="pmPercentLabel">1.0%</span></label>
+            <input type="range" class="control-slider" id="pmSlider" min="0.5" max="2.0" step="0.1" value="1.0" oninput="calculateMateriality()">
+          </div>
+          <div class="calc-display" id="matCalcOutput">
+            Planning Materiality (PM): Rp 1.511.376.000<br>
+            Performance Materiality (TE 60%): Rp 906.825.600<br>
+            Ambang Trivial (SUM 5%): Rp 45.341.280
+          </div>
+        </div>
+
+        <div class="flap-container" onclick="toggleFlap(this)">
+          <div class="flap-header">
+            <span>❓ Tebak & Buka: Miskonsepsi Cadangan Piutang</span>
+            <span>▼</span>
+          </div>
+          <div class="flap-body">
+            <strong>Miskonsepsi:</strong> "Jika debitur belum bangkrut, cadangan kerugian piutang boleh diturunkan agar laba operasional stabil."<br>
+            <strong>Fakta Audit:</strong> PSAK 71 / IFRS 9 mewajibkan model <em>Expected Credit Loss</em>. Lonjakan DSO ke 60 hari membuktikan risiko kredit meningkat; penurunan persentase cadangan adalah indikasi manipulasi pelaporan keuangan!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BAB 2: PENGUJIAN PENGENDALIAN (TOC) & THREE-WAY MATCH -->
+    <div class="book-spread" id="chapter-2">
+      <div class="page page-left">
+        <div class="chapter-tag">BAB 2: PENGENDALIAN INTERNAL</div>
+        <h2 class="page-title">Sistem Pengendalian Penjualan</h2>
+        <p class="page-desc">
+          Auditor menguji pengendalian internal transaksi penjualan (Arens Bab 14) untuk menilai apakah risiko pengendalian dapat ditekan ke tingkat rendah.
+        </p>
+        <p class="page-desc">
+          Pada PT NDE, sistem ERP seharusnya mengunci pesanan dengan prosedur <strong>Three-Way Match</strong>: Pesanan Pembeli (PO), Resi Pengiriman Fisik (Bill of Lading / BOL), dan Faktur Penjualan.
+        </p>
+        <div class="sticky-note">
+          <strong>Defisiensi Fatal:</strong> Kasir merangkap sebagai pemegang buku pembantu piutang tanpa rekonsiliasi bulanan independen ke Buku Besar. Kontrol pemisahan fungsi (<em>segregation of duties</em>) lumpuh total!
+        </div>
+        <p class="page-desc">
+          Akibatnya, risiko pengendalian (Control Risk) untuk asersi <em>Occurrence</em>, <em>Completeness</em>, dan <em>Posting</em> ditetapkan <strong>TINGGI</strong>.
+        </p>
+      </div>
+      <div class="page page-right">
+        <div class="chapter-tag">LAB VERIFIKASI PENGENDALIAN</div>
+        <h2 class="page-title">Simulator Pengujian 3-Way Match</h2>
+        
+        <div class="popup-cardboard">
+          <h3>🔍 Simulator Faktur vs Surat Jalan</h3>
+          <p class="page-desc" style="font-size:0.82rem;">Uji integritas transaksi penjualan berikut dengan memilih sampel:</p>
+          <div class="control-group">
+            <select id="sampleSelect" class="btn-tool" style="width:100%; color:#fff; background:#2c3e50; padding:8px;" onchange="checkSampleMatch()">
+              <option value="S01">Sampel S-01 (INV-7701 - Rp 450 Jt)</option>
+              <option value="S02">Sampel S-02 (INV-7702 - Rp 380 Jt)</option>
+              <option value="S06">Sampel S-06 (BL-6420 - Rp 340 Jt)</option>
+            </select>
+          </div>
+          <div class="calc-display" id="sampleMatchOutput">
+            PO Pelanggan: ADA (PO-9912)<br>
+            Bill of Lading: ADA (BL-6210 tgl 15/10/2023)<br>
+            Faktur ERP: TERCATAT LENGKAP<br>
+            <span style="color:#2ecc71;">Status Asersi: Valid (Occurrence Terpenuhi)</span>
+          </div>
+        </div>
+
+        <div class="flap-container" onclick="toggleFlap(this)">
+          <div class="flap-header">
+            <span>❓ Tebak & Buka: Kasus INV-7702 (Bill-and-Hold)</span>
+            <span>▼</span>
+          </div>
+          <div class="flap-body">
+            <strong>Pertanyaan:</strong> Bisakah pendapatan diakui jika barang masih ada di gudang klien dengan alasan pembeli meminta ditunda kirim?<br>
+            <strong>Penjelasan:</strong> Sesuai PSAK 72 & Arens Ch. 14, penjualan tanpa penyerahan kendali fisik (tanpa BOL) dan tanpa kesepakatan tertulis substantif merupakan pelanggaran asersi <em>Occurrence</em> (penjualan fiktif). Wajib dibatalkan lewat AJE!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BAB 3: PENGUJIAN SUBSTANTIF (STOT) & KOREKSI JURNAL -->
+    <div class="book-spread" id="chapter-3">
+      <div class="page page-left">
+        <div class="chapter-tag">BAB 3: SUBSTANTIVE TESTS OF TRANSACTIONS</div>
+        <h2 class="page-title">Temuan Salah Saji & Usulan Jurnal</h2>
+        <p class="page-desc">
+          Pengujian substantif transaksi (STOT) dan pengujian pisah batas (*cutoff*) mengungkap salah saji moneter yang melampaui batas materialitas pelaksanaan.
+        </p>
+        <table class="mini-table">
+          <tr><th>No Ref</th><th>Temuan Pemeriksaan</th><th>Tindak Lanjut</th></tr>
+          <tr><td>INV-7702</td><td>Penjualan Fiktif (Rp 380 Jt)</td><td>AJE-01 (Batal)</td></tr>
+          <tr><td>INV-7704</td><td>Pelepasan Mesin Masuk Omzet (Rp 720 Jt)</td><td>AJE-02 (Reklasifikasi)</td></tr>
+          <tr><td>BL-6420</td><td>Barang Keluar Belum Dicatat (Rp 340 Jt)</td><td>AJE-03 (Akrual)</td></tr>
+          <tr><td>INV-7703</td><td>Salah Hitung Harga Satuan (+Rp 40 Jt)</td><td>SUM (Trivial)</td></tr>
+        </table>
+        <div class="sticky-note">
+          <strong>Aturan Keputusan:</strong> Salah saji kotor pendapatan (AJE-01 & AJE-02) berjumlah <bdi dir="ltr"><strong>Rp 1.100.000.000</strong></bdi>, melampaui batas Performance Materiality (<bdi dir="ltr">Rp 906.825.600</bdi>).
+        </div>
+      </div>
+      <div class="page page-right">
+        <div class="chapter-tag">LAB PENYESUAIAN AUDIT</div>
+        <h2 class="page-title">Simulator Dampak Penyesuaian (AJE)</h2>
+        
+        <div class="popup-cardboard">
+          <h3>📝 Simulasi Neraca & Laba Rugi</h3>
+          <p class="page-desc" style="font-size:0.82rem;">Aktifkan usulan penyesuaian untuk melihat dampaknya terhadap Laba Sebelum Pajak:</p>
+          <div style="font-size:0.85rem; line-height:1.8;">
+            <label><input type="checkbox" id="chkAje1" checked onchange="updateAjeImpact()"> AJE-01: Batal Penjualan Fiktif (-Rp 380 Jt)</label><br>
+            <label><input type="checkbox" id="chkAje2" checked onchange="updateAjeImpact()"> AJE-02: Reklasifikasi Penjualan Aset (-Rp 650 Jt)</label><br>
+            <label><input type="checkbox" id="chkAje3" checked onchange="updateAjeImpact()"> AJE-03: Akrual Pengiriman Belum Tercatat (+Rp 85 Jt)</label><br>
+            <label><input type="checkbox" id="chkAje6" checked onchange="updateAjeImpact()"> AJE-06: Tambahan Cadangan Piutang (-Rp 497 Jt)</label>
+          </div>
+          <div class="calc-display" id="ajeImpactDisplay">
+            Total Koreksi Laba Sebelum Pajak: -Rp 1.442.000.000<br>
+            Status Materialitas: MELAMPAUI TE (Wajib Dibukukan)
+          </div>
+        </div>
+
+        <div class="flap-container" onclick="toggleFlap(this)">
+          <div class="flap-header">
+            <span>❓ Mengapa Selisih INV-7703 (Rp 40 Jt) Tidak Dibuatkan AJE?</span>
+            <span>▼</span>
+          </div>
+          <div class="flap-body">
+            Ambang batas salah saji sepele (SUM Threshold) adalah <bdi dir="ltr">Rp 45.341.280</bdi>. Selisih penagihan Rp 40 Juta berada di bawah batas SUM, sehingga cukup diakumulasikan dalam <em>Schedule of Unadjusted Misstatements</em> tanpa mewajibkan jurnal penyesuaian tersendiri.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BAB 4: INVESTIGASI FRAUD & FORMULASI OPINI -->
+    <div class="book-spread" id="chapter-4">
+      <div class="page page-left">
+        <div class="chapter-tag">BAB 4: INVESTIGASI KECURANGAN & OPINI</div>
+        <h2 class="page-title">Skema Lapping & Keputusan Opini</h2>
+        <p class="page-desc">
+          Pemeriksaan kas penerimaan dan konfirmasi piutang (SA 240) membongkar kejahatan kasir yang memanfaatkan tiadanya pemisahan tugas:
+        </p>
+        <p class="page-desc">
+          1. <strong>Lapping Piutang (<bdi dir="ltr">Rp 150 Jt</bdi>):</strong> Uang pelunasan PT Megah Cipta ditahan untuk menutup saldo PT Tri Bintang.<br>
+          2. <strong>Penghapusan Palsu (<bdi dir="ltr">Rp 210 Jt</bdi>):</strong> Kas CV Prima Makmur digelapkan, piutangnya dihapus sepihak tanpa otorisasi Direktur.<br>
+          3. <strong>Retur Fiktif (<bdi dir="ltr">Rp 85 Jt</bdi>):</strong> Memo kredit CM-405 diterbitkan tanpa penerimaan fisik barang di gudang.
+        </p>
+        <div class="sticky-note">
+          <strong>Formulasi Opini (SA 700 / SA 705):</strong> Jika manajemen menyetujui seluruh AJE, diberikan <strong>Wajar Tanpa Pengecualian (Unmodified)</strong> dengan penekanan pengendalian. Jika menolak AJE pendapatan, auditor wajib merumuskan <strong>Wajar Dengan Pengecualian (Qualified)</strong>.
+        </div>
+      </div>
+      <div class="page page-right">
+        <div class="chapter-tag">LAB LOGIKA OPINI AUDITOR</div>
+        <h2 class="page-title">Pohon Keputusan Opini Audit</h2>
+        
+        <div class="popup-cardboard">
+          <h3>🏛️ Penentuan Opini Berdasarkan Respons Klien</h3>
+          <p class="page-desc" style="font-size:0.82rem;">Pilih sikap direksi PT NDE terhadap usulan jurnal koreksi:</p>
+          <div class="control-group">
+            <select id="opinionScenario" class="btn-tool" style="width:100%; color:#fff; background:#2c3e50; padding:8px;" onchange="evaluateOpinion()">
+              <option value="accept_all">Skenario A: Manajemen Menyetujui Seluruh AJE (01-06)</option>
+              <option value="reject_revenue">Skenario B: Manajemen Menolak Koreksi Pendapatan (Rp 1,1 M)</option>
+              <option value="reject_all">Skenario C: Menolak Menyesuaikan Fraud Kas & Cadangan Piutang</option>
+            </select>
+          </div>
+          <div class="calc-display" id="opinionDisplay">
+            Bentuk Opini: WAJAR TANPA PENGECUALIAN (Unmodified)<br>
+            Paragraf Tambahan: Emphasis of Matter (Kelemahan Kontrol Kasir)<br>
+            Alasan: Laporan keuangan telah bebas dari salah saji material.
+          </div>
+        </div>
+
+        <div class="flap-container" onclick="toggleFlap(this)">
+          <div class="flap-header">
+            <span>❓ Tebak & Buka: Bukti Paling Kuat Mengungkap Lapping</span>
+            <span>▼</span>
+          </div>
+          <div class="flap-body">
+            Sesuai Arens Ch. 14, prosedur paling efektif mengungkap <em>lapping</em> adalah <strong>Proof of Cash Receipts</strong> serta konfirmasi langsung rincian tanggal pembayaran cek debitur dibandingkan dengan tanggal pencatatan kredit pada buku pembantu piutang!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BAB 5: TANTANGAN EVALUASI AUDIT (MINI GAME) -->
+    <div class="book-spread" id="chapter-5">
+      <div class="page page-left">
+        <div class="chapter-tag">BAB 5: TANTANGAN AUDIT</div>
+        <h2 class="page-title">Uji Kompetensi Auditor Lead</h2>
+        <p class="page-desc">
+          Uji pemahaman Anda mengenai seluruh proses audit siklus penjualan PT NDE dan pedoman Arens Chapter 14.
+        </p>
+        <p class="page-desc">
+          Jawab pertanyaan interaktif di halaman kanan untuk mengumpulkan skor bintang profesional.
+        </p>
+        <div class="sticky-note">
+          <strong>Standar Kelulusan:</strong> Raih minimal 2 dari 3 bintang untuk membuktikan kompetensi Anda sebagai Senior Auditor KAP Drs. Hanif & Rekan!
+        </div>
+        <div style="margin-top:20px; text-align:center;">
+          <div style="font-size:2rem;">⭐ ⭐ ⭐</div>
+          <div class="quiz-score-badge" id="scoreBadge">Skor Anda: 0 / 3</div>
+        </div>
+      </div>
+      <div class="page page-right">
+        <div class="chapter-tag">LAB EVALUASI KUIS</div>
+        <h2 class="page-title">Mini Challenge: Asersi & Fraud</h2>
+        
+        <div class="popup-cardboard">
+          <p style="font-size:0.85rem; font-weight:600; margin-bottom:10px;">
+            1. Asersi apa yang dilanggar saat faktur INV-7702 dibukukan tanpa adanya fisik Bill of Lading?
+          </p>
+          <div class="quiz-option" onclick="answerQuiz(this, false, 1)">A. Completeness (Kelengkapan)</div>
+          <div class="quiz-option" onclick="answerQuiz(this, true, 1)">B. Occurrence (Keterjadian)</div>
+          <div class="quiz-option" onclick="answerQuiz(this, false, 1)">C. Classification (Klasifikasi)</div>
+        </div>
+
+        <div class="popup-cardboard">
+          <p style="font-size:0.85rem; font-weight:600; margin-bottom:10px;">
+            2. Jika manajemen menolak mengoreksi penjualan fiktif Rp 1,1 Miliar (melampaui TE namun terlokalisasi), opini apa yang wajib diberikan?
+          </p>
+          <div class="quiz-option" onclick="answerQuiz(this, true, 2)">A. Qualified Opinion (Wajar Dengan Pengecualian)</div>
+          <div class="quiz-option" onclick="answerQuiz(this, false, 2)">B. Unmodified Opinion murni</div>
+          <div class="quiz-option" onclick="answerQuiz(this, false, 2)">C. Disclaimer of Opinion (Menolak Memberikan Opini)</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Navigasi Halaman -->
+<div class="nav-bar">
+  <button class="btn-nav" id="btnPrev" onclick="changeChapter(-1)" disabled>◀ Bab Sebelumnya</button>
+  <span class="page-indicator" id="pageIndicator">Bab 1 dari 5</span>
+  <button class="btn-nav" id="btnNext" onclick="changeChapter(1)">Bab Selanjutnya ▶</button>
+</div>
+
+<script>
+  let currentChapter = 1;
+  const totalChapters = 5;
+  let audioEnabled = true;
+  let quizScore = 0;
+  const answeredQuestions = {};
+
+  // Sintesis Efek Suara Halaman Kertas (Web Audio API)
+  let audioCtx = null;
+  function playPaperRustle() {
+    if (!audioEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const bufferSize = audioCtx.sampleRate * 0.15;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.3));
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 1200;
+      filter.Q.value = 1.5;
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start();
+    } catch(e) { console.log('Audio disabled/not allowed'); }
+  }
+
+  function toggleAudio() {
+    audioEnabled = !audioEnabled;
+    document.getElementById('audioToggle').innerText = audioEnabled ? '🔊 Suara: AKTIF' : '🔇 Suara: BISU';
+  }
+
+  function changeChapter(delta) {
+    const nextChapter = currentChapter + delta;
+    if (nextChapter < 1 || nextChapter > totalChapters) return;
+    
+    document.getElementById(`chapter-${currentChapter}`).classList.remove('active');
+    currentChapter = nextChapter;
+    document.getElementById(`chapter-${currentChapter}`).classList.add('active');
+    
+    playPaperRustle();
+    
+    document.getElementById('btnPrev').disabled = (currentChapter === 1);
+    document.getElementById('btnNext').disabled = (currentChapter === totalChapters);
+    document.getElementById('pageIndicator').innerText = `Bab ${currentChapter} dari ${totalChapters}`;
+  }
+
+  function toggleFlap(element) {
+    element.classList.toggle('open');
+    playPaperRustle();
+  }
+
+  function toggleTeacherMode() {
+    document.body.classList.toggle('teacher-mode');
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.body.classList.contains('teacher-mode')) {
+      toggleTeacherMode();
+    }
+  });
+
+  // Simulator Bab 1: Perhitungan Materialitas
+  function calculateMateriality() {
+    const netSales = 151137600000;
+    const percent = parseFloat(document.getElementById('pmSlider').value);
+    document.getElementById('pmPercentLabel').innerText = percent.toFixed(1) + '%';
+    
+    const pm = netSales * (percent / 100);
+    const te = pm * 0.60;
+    const sum = te * 0.05;
+    
+    const formatRp = (num) => 'Rp ' + Math.round(num).toLocaleString('id-ID');
+    document.getElementById('matCalcOutput').innerHTML = 
+      `Planning Materiality (PM): ${formatRp(pm)}<br>` +
+      `Performance Materiality (TE 60%): ${formatRp(te)}<br>` +
+      `Ambang Trivial (SUM 5%): ${formatRp(sum)}`;
+  }
+
+  // Simulator Bab 2: 3-Way Match Check
+  function checkSampleMatch() {
+    const val = document.getElementById('sampleSelect').value;
+    const out = document.getElementById('sampleMatchOutput');
+    if (val === 'S01') {
+      out.innerHTML = `PO Pelanggan: ADA (PO-9912)<br>Bill of Lading: ADA (BL-6210 tgl 15/10/2023)<br>Faktur ERP: TERCATAT LENGKAP<br><span style="color:#2ecc71;">Status Asersi: Valid (Occurrence Terpenuhi)</span>`;
+    } else if (val === 'S02') {
+      out.innerHTML = `PO Pelanggan: PO Lisan / Tanpa Dokumen<br>Bill of Lading: <strong style="color:#e74c3c;">TIDAK ADA FISIK</strong><br>Faktur ERP: INV-7702 (Rp 380 Jt)<br><span style="color:#e74c3c;">Status Asersi: PELANGGARAN KETERJADIAN (Penjualan Fiktif)</span>`;
+    } else if (val === 'S06') {
+      out.innerHTML = `PO Pelanggan: ADA (PO-9988)<br>Bill of Lading: ADA (BL-6420 tgl 10/12/2023)<br>Faktur ERP: <strong style="color:#e74c3c;">BELUM DIFAKTURKAN</strong><br><span style="color:#e74c3c;">Status Asersi: PELANGGARAN KELENGKAPAN (Unrecorded Sales)</span>`;
+    }
+  }
+
+  // Simulator Bab 3: AJE Impact
+  function updateAjeImpact() {
+    let ebtDiff = 0;
+    if (document.getElementById('chkAje1').checked) ebtDiff -= 380000000;
+    if (document.getElementById('chkAje2').checked) ebtDiff -= 650000000; // margin 720 - 70 profit = 650 reduction
+    if (document.getElementById('chkAje3').checked) ebtDiff += 85000000;  // profit margin 340 - 255 = 85
+    if (document.getElementById('chkAje6').checked) ebtDiff -= 497000000;
+    
+    const formatRp = (num) => (num < 0 ? '-Rp ' : 'Rp ') + Math.abs(num).toLocaleString('id-ID');
+    document.getElementById('ajeImpactDisplay').innerHTML = 
+      `Total Koreksi Laba Sebelum Pajak: ${formatRp(ebtDiff)}<br>` +
+      `Status Materialitas: ${Math.abs(ebtDiff) > 906825600 ? 'MELAMPAUI TE (Wajib Penyesuaian)' : 'Di Bawah TE'}`;
+  }
+
+  // Simulator Bab 4: Pohon Keputusan Opini
+  function evaluateOpinion() {
+    const sc = document.getElementById('opinionScenario').value;
+    const disp = document.getElementById('opinionDisplay');
+    if (sc === 'accept_all') {
+      disp.innerHTML = `Bentuk Opini: WAJAR TANPA PENGECUALIAN (Unmodified)<br>Paragraf Tambahan: Emphasis of Matter (Kelemahan Kontrol Kasir)<br>Alasan: Laporan keuangan telah bebas dari salah saji material setelah seluruh AJE dibukukan.`;
+    } else if (sc === 'reject_revenue') {
+      disp.innerHTML = `Bentuk Opini: WAJAR DENGAN PENGECUALIAN (Qualified Opinion)<br>Dasar Opini: Salah saji pendapatan Rp 1,1 Miliar melebihi TE (Rp 906,8 Jt), namun dampak terisolasi pada akun Penjualan & Piutang (SA 705).`;
+    } else {
+      disp.innerHTML = `Bentuk Opini: TIDAK WAJAR (Adverse Opinion) / Qualified Berat<br>Alasan: Total salah saji (Rp 1,8 M) melampaui Planning Materiality (Rp 1,51 M), mengancam integritas laporan keuangan secara fundamental.`;
+    }
+  }
+
+  // Bab 5: Kuis Tantangan
+  function answerQuiz(elem, isCorrect, qNum) {
+    if (answeredQuestions[qNum]) return;
+    answeredQuestions[qNum] = true;
+    
+    const siblings = elem.parentElement.querySelectorAll('.quiz-option');
+    siblings.forEach(s => s.style.pointerEvents = 'none');
+    
+    if (isCorrect) {
+      elem.classList.add('correct');
+      quizScore++;
+    } else {
+      elem.classList.add('wrong');
+    }
+    document.getElementById('scoreBadge').innerText = `Skor Anda: ${quizScore} / 2 Selesai`;
+  }
+</script>
+</body>
+</html>

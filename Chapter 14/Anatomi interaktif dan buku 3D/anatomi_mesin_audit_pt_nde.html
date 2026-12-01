@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anatomi Interaktif Mesin Audit PT NDE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        audit: {
+                            bg: '#0b0f17',
+                            card: '#111827',
+                            border: '#1f293d',
+                            gold: '#f59e0b',
+                            red: '#ef4444',
+                            green: '#10b981',
+                            blue: '#38bdf8'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0b0f17;
+            color: #f1f5f9;
+        }
+
+        .canvas-bg {
+            background: radial-gradient(circle at 50% 50%, #161e2e 0%, #0d121c 100%);
+        }
+
+        .interactive-part {
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .interactive-part:hover {
+            filter: brightness(1.3) drop-shadow(0 0 4px rgba(245, 158, 11, 0.3));
+        }
+
+        .telemetry-row {
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+        }
+        
+        .telemetry-row:last-child {
+            border-bottom: none;
+        }
+
+        /* Custom Scrollbar for inspection box */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111827; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #374151; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4b5563; 
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-6 lg:p-8 flex flex-col items-center antialiased">
+
+    <!-- Header Section -->
+    <header class="w-full max-w-7xl mb-6 flex flex-col md:flex-row justify-between items-start md:items-end border-b border-audit-border pb-4 gap-4">
+        <div>
+            <h1 class="text-lg md:text-xl font-bold tracking-wide uppercase text-slate-100 flex flex-wrap items-center gap-3">
+                Rig Kalibrasi Audit Siklus Penjualan PT NDE 
+                <span class="bg-audit-gold/10 text-audit-gold border border-audit-gold/40 text-xs px-2 py-0.5 rounded font-mono font-normal">Arens Ch. 14 / SA 705</span>
+            </h1>
+            <div class="text-sm text-slate-400 mt-1.5 font-medium">
+                Instrumen Isometrik Interaktif Pengujian Pengendalian & Substantif Transaksi
+            </div>
+        </div>
+        <div class="font-mono text-xs text-slate-400 text-left md:text-right bg-audit-card px-3 py-2 rounded border border-audit-border">
+            <span class="block text-slate-300 font-semibold">KAP Drs. Hanif & Rekan</span>
+            <span class="block">Tahun Buku: 2023</span>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main class="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Viewport Canvas (SVG Area) -->
+        <section class="lg:col-span-8 flex flex-col bg-audit-card border border-audit-border rounded-xl shadow-2xl overflow-hidden relative">
+            <div class="w-full canvas-bg flex-grow flex items-center justify-center cursor-crosshair min-h-[400px] lg:min-h-[600px] relative p-4">
+                <svg id="auditSvg" viewBox="0 0 960 620" class="w-full h-full max-h-[600px] select-none drop-shadow-xl">
+                    <defs>
+                        <linearGradient id="baseGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#242B35"/>
+                            <stop offset="100%" stop-color="#12171F"/>
+                        </linearGradient>
+                        <linearGradient id="steelDark" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#2D3748"/>
+                            <stop offset="100%" stop-color="#1A202C"/>
+                        </linearGradient>
+                        <linearGradient id="steelMid" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#718096"/>
+                            <stop offset="50%" stop-color="#4A5568"/>
+                            <stop offset="100%" stop-color="#2D3748"/>
+                        </linearGradient>
+                        <linearGradient id="brassGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#FBBF24"/>
+                            <stop offset="50%" stop-color="#D97706"/>
+                            <stop offset="100%" stop-color="#78350F"/>
+                        </linearGradient>
+                        <filter id="subtleGlow" x="-20%" y="-20%" width="140%" height="140%">
+                            <feGaussianBlur stdDeviation="3" result="blur"/>
+                            <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+                        </filter>
+                    </defs>
+
+                    <!-- Engineering Grid Background -->
+                    <g opacity="0.1" stroke="#64748B" stroke-width="0.8">
+                        <line x1="0" y1="150" x2="960" y2="150"/>
+                        <line x1="0" y1="310" x2="960" y2="310"/>
+                        <line x1="0" y1="470" x2="960" y2="470"/>
+                        <line x1="240" y1="0" x2="240" y2="620"/>
+                        <line x1="480" y1="0" x2="480" y2="620"/>
+                        <line x1="720" y1="0" x2="720" y2="620"/>
+                    </g>
+
+                    <!-- ISOMETRIC ASSEMBLY LAYER -->
+                    <g id="isometricRig" transform="translate(0, 10)">
+                        <!-- Baseplate Solid -->
+                        <polygon points="480,210 770,375 480,540 190,375" fill="url(#baseGrad)" stroke="#334155" stroke-width="1.5"/>
+                        <polygon points="770,375 770,398 480,563 480,540" fill="#0D1117" stroke="#1E293B"/>
+                        <polygon points="190,375 190,398 480,563 480,540" fill="#161C24" stroke="#1E293B"/>
+
+                        <!-- Neoprene Feet & Corner Fasteners -->
+                        <ellipse cx="195" cy="378" rx="14" ry="7" fill="#0B0E14" stroke="#334155"/>
+                        <ellipse cx="765" cy="378" rx="14" ry="7" fill="#0B0E14" stroke="#334155"/>
+                        <ellipse cx="480" cy="542" rx="16" ry="8" fill="#0B0E14" stroke="#334155"/>
+                        <ellipse cx="480" cy="212" rx="14" ry="7" fill="#0B0E14" stroke="#334155"/>
+
+                        <!-- Guide Rails -->
+                        <polygon points="480,235 735,380 480,525 225,380" fill="none" stroke="#334155" stroke-dasharray="4,4"/>
+
+                        <!-- Gantry Uprights & Crossbeam -->
+                        <path d="M 310,310 L 310,150 A 12,6 0 0,1 334,150 L 334,310 Z" fill="url(#steelDark)" stroke="#475569"/>
+                        <ellipse cx="322" cy="150" rx="12" ry="6" fill="#64748B"/>
+                        <path d="M 626,310 L 626,150 A 12,6 0 0,1 650,150 L 650,310 Z" fill="url(#steelDark)" stroke="#475569"/>
+                        <ellipse cx="638" cy="150" rx="12" ry="6" fill="#64748B"/>
+                        <polygon points="310,150 650,150 650,168 310,168" fill="url(#steelMid)" stroke="#1E293B"/>
+
+                        <!-- COMPONENT 1: SALES FEED HOPPER -->
+                        <g class="interactive-part" onclick="inspectPart('hopper')" transform="translate(250, 175)">
+                            <polygon points="0,35 40,12 80,35 40,58" fill="#94A3B8" stroke="#CBD5E1"/>
+                            <path d="M 0,35 L 40,58 L 40,88 L 0,65 Z" fill="#475569" stroke="#334155"/>
+                            <path d="M 40,58 L 80,35 L 80,65 L 40,88 Z" fill="#334155" stroke="#1E293B"/>
+                            <text x="40" y="32" text-anchor="middle" fill="#0F172A" font-size="7.5" font-weight="700">HOPPER MASUKAN</text>
+                        </g>
+
+                        <!-- COMPONENT 2: 3-WAY MATCH INTERLOCK GATE -->
+                        <g id="gateAssembly" class="interactive-part" onclick="inspectPart('gate')" transform="translate(390, 215)">
+                            <polygon points="0,40 50,11 100,40 50,69" fill="#1E293B" stroke="#475569" stroke-width="1.2"/>
+                            <!-- Pin 1: PO (Kuningan) -->
+                            <line x1="28" y1="18" x2="28" y2="48" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
+                            <circle cx="28" cy="18" r="3.5" fill="#FDE68A"/>
+                            <!-- Pin 2: BOL Fisik (Dinamis: Merah jika fiktif, Hijau jika sah) -->
+                            <line id="bolPinLine" x1="50" y1="30" x2="50" y2="52" stroke="#EF4444" stroke-width="3.5" stroke-dasharray="3,2" stroke-linecap="round"/>
+                            <circle id="bolPinHead" cx="50" cy="30" r="3.5" fill="#EF4444" filter="url(#subtleGlow)"/>
+                            <!-- Pin 3: Sales Invoice -->
+                            <line x1="72" y1="42" x2="72" y2="72" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
+                            <circle cx="72" cy="42" r="3.5" fill="#FDE68A"/>
+                            <text x="50" y="85" text-anchor="middle" fill="#E2E8F0" font-size="7" font-weight="700">3-WAY INTERLOCK</text>
+                        </g>
+
+                        <!-- COMPONENT 3: TRAPDOOR EJECTION (Faktur Fiktif INV-7702) -->
+                        <g id="trapdoorPart" class="interactive-part" onclick="inspectPart('trapdoor')" transform="translate(325, 320)">
+                            <polygon points="0,20 35,0 70,20 35,40" fill="#991B1B" opacity="0.85" stroke="#EF4444" stroke-width="1.5"/>
+                            <path d="M 35,40 L 35,70 L 15,85" fill="none" stroke="#EF4444" stroke-width="2" stroke-dasharray="3,3"/>
+                            <polygon points="10,88 20,82 20,92" fill="#EF4444"/>
+                            <text x="40" y="60" fill="#FCA5A5" font-size="7" font-weight="700">EJEKSI AJE-01: -Rp 380 Jt</text>
+                        </g>
+
+                        <!-- COMPONENT 4: CLASSIFICATION PRISM (INV-7704) -->
+                        <g id="prismPart" class="interactive-part" onclick="inspectPart('prism')" transform="translate(570, 240)">
+                            <polygon points="30,0 60,17 30,34 0,17" fill="#38BDF8" opacity="0.75" stroke="#0284C7" stroke-width="1.2"/>
+                            <line x1="30" y1="34" x2="65" y2="75" stroke="#38BDF8" stroke-width="1.8" stroke-dasharray="3,2"/>
+                            <text x="68" y="70" fill="#38BDF8" font-size="7" font-weight="700">REKLAS AJE-02: Rp 720 Jt</text>
+                        </g>
+
+                        <!-- COMPONENT 5: LAPPING DIFFERENTIAL GEARBOX -->
+                        <g id="lappingPart" class="interactive-part" onclick="inspectPart('lapping')" transform="translate(635, 335)">
+                            <circle cx="35" cy="35" r="26" fill="none" stroke="#64748B" stroke-width="3" stroke-dasharray="4,3"/>
+                            <circle cx="35" cy="35" r="14" fill="url(#brassGrad)" stroke="#B45309"/>
+                            <line id="lappingNeedle" x1="35" y1="35" x2="55" y2="22" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round"/>
+                            <circle cx="35" cy="35" r="3.5" fill="#FFFFFF"/>
+                            <text x="35" y="72" text-anchor="middle" fill="#F59E0B" font-size="7" font-weight="700">LAPPING TIMER (35 HARI)</text>
+                        </g>
+
+                        <!-- COMPONENT 6: BALANCED AJE BEAM -->
+                        <g id="beamPart" class="interactive-part" onclick="inspectPart('beam')" transform="translate(480, 390)">
+                            <polygon points="-8,30 8,30 0,0" fill="#94A3B8" stroke="#475569"/>
+                            <line id="balanceArm" x1="-105" y1="0" x2="105" y2="0" stroke="#F1F5F9" stroke-width="3.5" stroke-linecap="round"/>
+                            <circle cx="0" cy="0" r="4.5" fill="#F59E0B"/>
+                            <!-- Left Pan (Dr) -->
+                            <path d="M -120,20 Q -105,35 -90,20 Z" fill="url(#steelMid)" stroke="#CBD5E1"/>
+                            <line x1="-105" y1="0" x2="-105" y2="20" stroke="#64748B"/>
+                            <!-- Right Pan (Cr) -->
+                            <path d="M 90,20 Q 105,35 120,20 Z" fill="url(#steelMid)" stroke="#CBD5E1"/>
+                            <line x1="105" y1="0" x2="105" y2="20" stroke="#64748B"/>
+                            <text x="0" y="45" text-anchor="middle" fill="#10B981" font-size="7.5" font-weight="700">AJE TIE-IN: Rp 2.487 M</text>
+                        </g>
+
+                        <!-- COMPONENT 7: MATERIALITY LIMIT STOP (MICROMETER) -->
+                        <g id="micrometerPart" class="interactive-part" onclick="inspectPart('micrometer')" transform="translate(210, 435)">
+                            <rect x="0" y="0" width="125" height="15" fill="#1E293B" stroke="#475569" rx="2"/>
+                            <line x1="20" y1="0" x2="20" y2="8" stroke="#94A3B8"/>
+                            <line x1="55" y1="0" x2="55" y2="12" stroke="#F59E0B" stroke-width="1.5"/>
+                            <line x1="95" y1="0" x2="95" y2="15" stroke="#EF4444" stroke-width="2"/>
+                            <rect x="125" y="-2" width="16" height="19" fill="url(#brassGrad)" stroke="#78350F" rx="2"/>
+                            <!-- Marker Salah Saji -->
+                            <polygon id="misstatementMarker" points="72,-5 77,0 67,0" fill="#EF4444" filter="url(#subtleGlow)"/>
+                            <text x="20" y="24" text-anchor="middle" fill="#94A3B8" font-size="6">SUM</text>
+                            <text x="55" y="24" text-anchor="middle" fill="#F59E0B" font-size="6">TE</text>
+                            <text x="95" y="24" text-anchor="middle" fill="#EF4444" font-size="6">PM</text>
+                        </g>
+
+                        <!-- COMPONENT 8: OPINION CAM SELECTOR -->
+                        <g id="opinionSelectorPart" class="interactive-part" onclick="inspectPart('opinion')" transform="translate(680, 460)">
+                            <rect x="0" y="0" width="160" height="50" fill="#1E293B" stroke="#475569" rx="4"/>
+                            <circle id="optWTP" cx="30" cy="25" r="9" fill="#064E3B" stroke="#059669"/>
+                            <text x="30" y="28" text-anchor="middle" fill="#A7F3D0" font-size="6" font-weight="700">WTP</text>
+                            <circle id="optWDP" cx="80" cy="25" r="13" fill="#78350F" stroke="#F59E0B" stroke-width="2" filter="url(#subtleGlow)"/>
+                            <circle cx="80" cy="25" r="5" fill="#FDE68A"/>
+                            <text x="80" y="44" text-anchor="middle" fill="#FBBF24" font-size="6" font-weight="700">QUALIFIED</text>
+                            <circle id="optTW" cx="130" cy="25" r="9" fill="#7F1D1D" stroke="#DC2626"/>
+                            <text x="130" y="28" text-anchor="middle" fill="#FECACA" font-size="6" font-weight="700">TW</text>
+                        </g>
+                    </g>
+                </svg>
+            </div>
+
+            <!-- Frame Bar Bawah -->
+            <div class="bg-slate-900 px-4 py-3 border-t border-audit-border flex justify-between items-center gap-4 text-xs font-mono text-slate-400">
+                <span class="flex items-center gap-2">
+                    <svg class="w-4 h-4 text-audit-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Klik komponen mesin atau gunakan kontrol di samping.
+                </span>
+                <span class="text-audit-gold font-bold animate-pulse whitespace-nowrap">STATUS RIG: OPERATIONAL</span>
+            </div>
+        </section>
+
+        <!-- Sidebar Control & Readout -->
+        <aside class="lg:col-span-4 flex flex-col gap-4">
+            
+            <!-- Simulasi Kasus -->
+            <div class="bg-audit-card border border-audit-border rounded-xl p-5 shadow-lg">
+                <h2 class="text-xs font-mono uppercase tracking-wider text-audit-gold mb-4 flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                    Skenario & Kontrol
+                </h2>
+                
+                <div class="mb-5">
+                    <label class="block text-xs text-slate-400 mb-2 font-medium">Status Tindakan Manajemen PT NDE:</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btnUnadjusted" class="btn-scenario active bg-audit-gold/20 text-audit-gold border-audit-gold border font-bold px-3 py-2.5 rounded-md text-xs font-mono transition-colors shadow-[0_0_10px_rgba(245,158,11,0.15)]" onclick="setScenario('unadjusted')">
+                            Tolak Koreksi
+                        </button>
+                        <button id="btnAdjusted" class="btn-scenario bg-slate-800 text-slate-300 border-slate-700 border hover:bg-slate-700 px-3 py-2.5 rounded-md text-xs font-mono transition-colors" onclick="setScenario('adjusted')">
+                            Setujui AJE
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs text-slate-400 mb-2 font-medium">Uji Khusus Transaksi (Substantif):</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button class="bg-slate-800 text-slate-300 border-slate-700 border hover:bg-slate-700 px-3 py-2.5 rounded-md text-xs font-mono transition-colors" onclick="triggerAction('toggleLapping')">
+                            Toggle Lapping
+                        </button>
+                        <button class="bg-slate-800 text-slate-300 border-slate-700 border hover:bg-slate-700 px-3 py-2.5 rounded-md text-xs font-mono transition-colors" onclick="triggerAction('cycleGate')">
+                            Siklus 3-Way
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Telemetri Real-time -->
+            <div class="bg-audit-card border border-audit-border rounded-xl p-5 shadow-lg">
+                <h2 class="text-xs font-mono uppercase tracking-wider text-audit-gold mb-3 flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    Telemetri Materialitas
+                </h2>
+                <div class="flex flex-col gap-1 font-mono text-xs">
+                    <div class="telemetry-row flex justify-between items-center py-2">
+                        <span class="text-slate-400">Penjualan Bersih:</span>
+                        <span class="font-bold text-slate-100">Rp 151,14 M</span>
+                    </div>
+                    <div class="telemetry-row flex justify-between items-center py-2">
+                        <span class="text-slate-400">Tolerable Error (TE):</span>
+                        <span class="font-bold text-audit-gold">Rp 906,83 Jt</span>
+                    </div>
+                    <div class="telemetry-row flex justify-between items-center py-2">
+                        <span class="text-slate-400">Salah Saji Laba:</span>
+                        <span id="telMisstatement" class="font-bold text-audit-red transition-colors duration-300">Rp 1.100,00 Jt</span>
+                    </div>
+                    <div class="telemetry-row flex justify-between items-center py-2">
+                        <span class="text-slate-400">Status Drift vs TE:</span>
+                        <span id="telDriftStatus" class="font-bold text-audit-red transition-colors duration-300">+121,3% (Melampaui)</span>
+                    </div>
+                    <div class="telemetry-row flex justify-between items-center py-2 mt-1 bg-slate-900/50 p-2 rounded">
+                        <span class="text-slate-400">Opini Terkunci:</span>
+                        <span id="telOpinion" class="font-bold text-audit-gold text-sm transition-colors duration-300">WDP (QUALIFIED)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kotak Inspeksi Bagian -->
+            <div class="bg-audit-card border border-audit-border rounded-xl p-5 shadow-lg flex-grow flex flex-col">
+                <h2 class="text-xs font-mono uppercase tracking-wider text-audit-gold mb-3 flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                    Inspeksi Komponen
+                </h2>
+                <div id="inspectionText" class="flex-grow text-xs md:text-sm leading-relaxed text-slate-300 bg-[#0d121c] p-4 rounded-md border-l-4 border-audit-gold shadow-inner whitespace-pre-line overflow-y-auto">Pilih salah satu komponen mesin di atas atau klik tombol simulasi untuk membaca analisis pengendalian intern dan pengujian substantif terkait.</div>
+            </div>
+        </aside>
+    </main>
+
+    <script>
+        // State Aplikasi
+        const state = {
+            scenario: 'unadjusted', // 'unadjusted' atau 'adjusted'
+            lappingActive: true,
+            gateClosed: true
+        };
+
+        // Data Deskripsi Komponen
+        const details = {
+            hopper: "HOPPER PENJUALAN BRUTO (RP 151,14 M):\n\nSilinder pengumpan transaksi komersial. Mengalirkan total omzet PT NDE yang belum diaudit ke unit selektor otorisasi kredit dan verifikasi faktur.",
+            gate: "TRIPLE-PIN INTERLOCK GATE (3-WAY MATCH):\n\nPasak PO dan Faktur sejajar sempurna, namun pasak tengah (Bill of Lading fisik) putus untuk INV-7702 (Rp 380 Jt). Menggambarkan pelanggaran asersi keterjadian (occurrence) akibat pengakuan penjualan fiktif tanpa pengiriman fisik (bill-and-hold prematur).",
+            trapdoor: "TRAPDOOR EJEKSI AJE-01 (-RP 380 JT):\n\nMekanisme pegas pneumatik yang membelokkan penjualan fiktif keluar dari omzet riil dan membatalkan piutang terkait ke PT Cahaya Mandiri.",
+            prism: "PRISMA REKLASIFIKASI INV-7704 (RP 720 JT):\n\nMendeteksi penjualan mesin pabrik bekas yang salah dicatat sebagai penjualan barang dagang rutin (omzet komersial). Prisma membelokkannya ke kelompok akun laba pelepasan aset tetap.",
+            lapping: "DIFERENSIAL PLANETARIUM LAPPING KAS (RP 150 JT):\n\nMengukur selisih putaran tanggal setor bank riil vs pencatatan buku pembantu piutang. Menemukan keterlambatan perputaran fase 35 hari akibat penundaan setoran kasir.",
+            beam: "NERACA KESEIMBANGAN USULAN AJE (RP 2.487 M):\n\nLengan timbangan seimbang sempurna di mana total Debet (AJE-01 s.d AJE-06) senilai Rp 2.487.000.000 tepat mengimbangi total Kredit senilai Rp 2.487.000.000.",
+            micrometer: "MIKROMETER MATERIALITAS AUDIT:\n\nPasak pembatas mekanis: SUM (Rp 45,3 Jt), TE (Rp 906,8 Jt), dan PM (Rp 1,51 M). Total salah saji tidak terkoreksi (Rp 1,1 M) menggeser jarum melebihi ambang batas TE.",
+            opinion: "CAM SELECTOR OPINI (SA 700 / 705):\n\nKarena salah saji materialitas melampaui TE namun tidak bersifat pervasif terhadap solvabilitas likuiditas secara umum, nok pemilih terkunci secara otomatis pada opini Wajar Dengan Pengecualian (WDP/QUALIFIED)."
+        };
+
+        // Fungsi Inspeksi Bagian
+        function inspectPart(partKey) {
+            const box = document.getElementById('inspectionText');
+            if (details[partKey]) {
+                // Menambahkan efek fade in tipis saat teks berubah
+                box.style.opacity = '0';
+                setTimeout(() => {
+                    box.innerText = details[partKey];
+                    box.style.transition = 'opacity 0.3s ease';
+                    box.style.opacity = '1';
+                }, 150);
+            }
+        }
+
+        // Fungsi Ubah Skenario (UI Button & SVG Update)
+        function setScenario(scen) {
+            state.scenario = scen;
+            
+            // Atur styling tombol
+            const btnUnadj = document.getElementById('btnUnadjusted');
+            const btnAdj = document.getElementById('btnAdjusted');
+            
+            const activeClasses = ['bg-audit-gold/20', 'text-audit-gold', 'border-audit-gold', 'font-bold', 'shadow-[0_0_10px_rgba(245,158,11,0.15)]'];
+            const inactiveClasses = ['bg-slate-800', 'text-slate-300', 'border-slate-700', 'hover:bg-slate-700', 'font-normal'];
+            
+            if (scen === 'unadjusted') {
+                btnUnadj.classList.add(...activeClasses);
+                btnUnadj.classList.remove(...inactiveClasses);
+                btnAdj.classList.add(...inactiveClasses);
+                btnAdj.classList.remove(...activeClasses);
+            } else {
+                btnAdj.classList.add(...activeClasses);
+                btnAdj.classList.remove(...inactiveClasses);
+                btnUnadj.classList.add(...inactiveClasses);
+                btnUnadj.classList.remove(...activeClasses);
+            }
+
+            // Ambil elemen SVG & Telemetri
+            const marker = document.getElementById('misstatementMarker');
+            const telMisstatement = document.getElementById('telMisstatement');
+            const telDriftStatus = document.getElementById('telDriftStatus');
+            const telOpinion = document.getElementById('telOpinion');
+            const optWTP = document.getElementById('optWTP');
+            const optWDP = document.getElementById('optWDP');
+
+            if (scen === 'adjusted') {
+                // Skenario: Semua salah saji dikoreksi
+                marker.setAttribute('points', '18,-5 23,0 13,0'); // Geser marker ke kiri (Nol)
+                marker.setAttribute('fill', '#10B981'); // Warna Hijau
+
+                telMisstatement.innerText = "Rp 0,00 Jt";
+                telMisstatement.className = "font-bold text-audit-green transition-colors duration-300";
+                
+                telDriftStatus.innerText = "Terkoreksi Penuh";
+                telDriftStatus.className = "font-bold text-audit-green transition-colors duration-300";
+                
+                telOpinion.innerText = "WTP (UNMODIFIED)";
+                telOpinion.className = "font-bold text-audit-green text-sm transition-colors duration-300";
+
+                // Ubah selektor opini visual ke WTP
+                optWTP.setAttribute('r', '13');
+                optWTP.setAttribute('stroke-width', '2');
+                optWTP.setAttribute('fill', '#047857');
+                optWDP.setAttribute('r', '9');
+                optWDP.setAttribute('stroke-width', '1');
+                optWDP.setAttribute('fill', '#451A03');
+
+                inspectPart('beam');
+            } else {
+                // Skenario: Unadjusted (Kondisi KKP Riil / Menolak Koreksi)
+                marker.setAttribute('points', '72,-5 77,0 67,0'); // Geser marker melewati TE
+                marker.setAttribute('fill', '#EF4444'); // Warna Merah
+
+                telMisstatement.innerText = "Rp 1.100,00 Jt";
+                telMisstatement.className = "font-bold text-audit-red transition-colors duration-300";
+                
+                telDriftStatus.innerText = "+121,3% (Melampaui TE)";
+                telDriftStatus.className = "font-bold text-audit-red transition-colors duration-300";
+                
+                telOpinion.innerText = "WDP (QUALIFIED)";
+                telOpinion.className = "font-bold text-audit-gold text-sm transition-colors duration-300";
+
+                // Ubah selektor opini visual kembali ke WDP
+                optWTP.setAttribute('r', '9');
+                optWTP.setAttribute('stroke-width', '1');
+                optWTP.setAttribute('fill', '#064E3B');
+                optWDP.setAttribute('r', '13');
+                optWDP.setAttribute('stroke-width', '2');
+                optWDP.setAttribute('fill', '#78350F');
+
+                inspectPart('opinion');
+            }
+        }
+
+        // Fungsi Trigger Aksi Khusus
+        function triggerAction(action) {
+            if (action === 'toggleLapping') {
+                state.lappingActive = !state.lappingActive;
+                const needle = document.getElementById('lappingNeedle');
+                const box = document.getElementById('inspectionText');
+                
+                if (state.lappingActive) {
+                    needle.setAttribute('x2', '55');
+                    needle.setAttribute('y2', '22');
+                    needle.setAttribute('stroke', '#EF4444'); // Merah
+                    inspectPart('lapping');
+                } else {
+                    needle.setAttribute('x2', '35');
+                    needle.setAttribute('y2', '12'); // Jarum lurus ke atas
+                    needle.setAttribute('stroke', '#10B981'); // Hijau
+                    box.style.opacity = '0';
+                    setTimeout(() => {
+                        box.innerText = "SKEMA LAPPING DIRESET:\n\nKartu piutang dan slip setoran bank dikalibrasi sinkron pada fase 0 hari (Tidak ada penundaan).";
+                        box.style.transition = 'opacity 0.3s ease';
+                        box.style.opacity = '1';
+                    }, 150);
+                }
+            } else if (action === 'cycleGate') {
+                state.gateClosed = !state.gateClosed;
+                const bolLine = document.getElementById('bolPinLine');
+                const bolHead = document.getElementById('bolPinHead');
+                const box = document.getElementById('inspectionText');
+                
+                if (state.gateClosed) {
+                    bolLine.setAttribute('stroke', '#EF4444');
+                    bolLine.setAttribute('stroke-dasharray', '3,2');
+                    bolHead.setAttribute('fill', '#EF4444');
+                    inspectPart('gate');
+                } else {
+                    bolLine.setAttribute('stroke', '#10B981');
+                    bolLine.removeAttribute('stroke-dasharray');
+                    bolHead.setAttribute('fill', '#34D399');
+                    box.style.opacity = '0';
+                    setTimeout(() => {
+                        box.innerText = "SIKLUS 3-WAY MATCH DIPERIKSA:\n\nSemua pasak terhubung penuh. Sistem menunjukkan kondisi ideal jika bukti dokumen pengiriman fisik (Bill of Lading) terlacak dan sinkron dengan Invoice serta PO.";
+                        box.style.transition = 'opacity 0.3s ease';
+                        box.style.opacity = '1';
+                    }, 150);
+                }
+            }
+        }
+
+        // Inisialisasi awal saat load
+        window.onload = () => {
+            inspectPart('gate');
+        };
+    </script>
+</body>
+</html>
