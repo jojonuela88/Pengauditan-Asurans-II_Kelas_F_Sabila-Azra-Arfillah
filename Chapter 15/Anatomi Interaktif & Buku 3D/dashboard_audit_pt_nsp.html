@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Audit Interaktif: PT NSP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['Fira Code', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#14b8a6',
+              600: '#0d9488',
+              900: '#134e4a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style>
+    /* Custom SVG Animations & Transitions */
+    .widget-container {
+      perspective: 1000px;
+    }
+    .model-svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 10px 15px rgba(0,0,0,0.05));
+      transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    /* Interactive Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 5px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #0d9488;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      transition: transform 0.1s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    /* Flap Content Animation */
+    .reveal-content {
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: all 0.3s ease-in-out;
+    }
+    .reveal-content.open {
+      max-height: 200px;
+      opacity: 1;
+      margin-top: 1rem;
+    }
+
+    /* Quiz Cards */
+    .quiz-card {
+      transition: all 0.2s;
+    }
+    .quiz-card.correct {
+      background-color: #f0fdf4;
+      border-color: #22c55e;
+      color: #166534;
+    }
+    .quiz-card.wrong {
+      background-color: #fef2f2;
+      border-color: #ef4444;
+      color: #991b1b;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans h-screen flex overflow-hidden">
+
+  <!-- Sidebar Navigation -->
+  <aside class="w-64 bg-slate-900 text-slate-300 flex flex-col justify-between shrink-0 shadow-xl z-20">
+    <div>
+      <div class="p-6 border-b border-slate-700/50">
+        <div class="flex items-center gap-3 text-white mb-1">
+          <svg class="w-6 h-6 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+          <h1 class="text-lg font-bold tracking-wide">AuditOps</h1>
+        </div>
+        <p class="text-xs text-slate-400 font-mono">WORKSPACE: PT NSP</p>
+      </div>
+      
+      <nav class="p-4 space-y-1" id="navMenu">
+        <!-- Injected via JS -->
+      </nav>
+    </div>
+    
+    <div class="p-4 border-t border-slate-700/50">
+      <button onclick="toggleAudio()" class="flex items-center gap-2 w-full px-3 py-2 text-sm rounded-md bg-slate-800 hover:bg-slate-700 transition">
+        <span id="audioIcon">🔊</span> 
+        <span id="audioStatusText">Suara UI: Aktif</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 flex flex-col min-w-0 overflow-hidden">
+    
+    <!-- Top Header & Global KPIs -->
+    <header class="bg-white border-b border-slate-200 px-6 py-4 shrink-0 shadow-sm z-10">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-semibold text-slate-800" id="headerTitle">Dashboard Penugasan Audit</h2>
+        <div class="text-sm font-medium px-3 py-1 bg-brand-50 text-brand-600 rounded-full border border-brand-100">
+          Standar: SA 530 / SA 240
+        </div>
+      </div>
+      
+      <!-- Global KPI Cards -->
+      <div class="grid grid-cols-4 gap-4">
+        <div class="bg-slate-50 rounded-lg p-3 border border-slate-100">
+          <p class="text-xs text-slate-500 uppercase tracking-wider mb-1">Populasi Faktur</p>
+          <p class="text-lg font-bold text-slate-800">10.000 <span class="text-xs font-normal text-slate-500 ml-1">(Rp 14.2M)</span></p>
+        </div>
+        <div class="bg-slate-50 rounded-lg p-3 border border-slate-100">
+          <p class="text-xs text-slate-500 uppercase tracking-wider mb-1">Toleransi Deviasi (TER)</p>
+          <p class="text-lg font-bold text-slate-800">6.0%</p>
+        </div>
+        <div class="bg-slate-50 rounded-lg p-3 border border-slate-100">
+          <p class="text-xs text-slate-500 uppercase tracking-wider mb-1">Materialitas (PM)</p>
+          <p class="text-lg font-bold text-slate-800">Rp 90.7 Jt</p>
+        </div>
+        <div class="bg-slate-50 rounded-lg p-3 border border-slate-100">
+          <p class="text-xs text-slate-500 uppercase tracking-wider mb-1">Status Opini</p>
+          <p class="text-lg font-bold text-amber-500" id="globalOpinion">Menunggu Evaluasi</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Dynamic Dashboard Content (Scrollable) -->
+    <div class="flex-1 overflow-auto p-6 bg-slate-50/50">
+      <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Left Column: Context & Theory -->
+        <div class="lg:col-span-1 space-y-4 flex flex-col">
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <div class="text-xs font-bold text-brand-600 mb-2 tracking-wider uppercase" id="panelTag">BAB X</div>
+            <h3 class="text-lg font-bold text-slate-800 mb-3 leading-tight" id="panelTitle">Judul</h3>
+            <p class="text-sm text-slate-600 mb-4 leading-relaxed" id="panelLead">Deskripsi singkat.</p>
+            
+            <div class="bg-slate-900 rounded-lg p-3 mb-4">
+              <pre class="text-xs text-green-400 font-mono whitespace-pre-wrap" id="panelFormula"></pre>
+            </div>
+            
+            <div class="bg-amber-50 border border-amber-200 rounded-lg p-4 relative">
+              <div class="absolute -top-2 -left-2 text-xl">📌</div>
+              <h4 class="text-xs font-bold text-amber-800 mb-1" id="panelStickyTitle">PENGINGAT</h4>
+              <p class="text-xs text-amber-900/80 leading-relaxed" id="panelStickyText">Catatan.</p>
+            </div>
+          </div>
+
+          <!-- Insight Reveal Box -->
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-1">
+            <button onclick="toggleInsight()" class="w-full bg-slate-50 hover:bg-slate-100 text-left p-4 rounded-lg flex justify-between items-center transition">
+              <span class="text-sm font-semibold flex items-center gap-2">
+                <svg class="w-4 h-4 text-brand-500" fill="currentColor" viewBox="0 0 20 20"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/><path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd"/></svg>
+                Analisis Kritis Auditor
+              </span>
+              <svg id="insightChevron" class="w-4 h-4 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+            <div id="insightContent" class="reveal-content px-4 text-sm text-slate-600 border-t border-slate-100">
+              <!-- Injected by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Interactive Widget & Telemetry -->
+        <div class="lg:col-span-2 flex flex-col gap-4">
+          
+          <!-- Interactive Canvas -->
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex-1 min-h-[300px] flex flex-col widget-container">
+            <div class="flex justify-between items-center mb-4">
+              <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-brand-500 animate-pulse"></span>
+                Lab Simulasi Aktif
+              </h3>
+            </div>
+            <div id="widgetArea" class="flex-1 flex flex-col items-center justify-center relative w-full h-full bg-slate-50 rounded-lg border border-slate-100 p-4">
+              <!-- Injected SVG/Interactive Model -->
+            </div>
+          </div>
+
+          <!-- Control & Telemetry Panel -->
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="grid grid-cols-1 md:grid-cols-2">
+              
+              <!-- Controls -->
+              <div class="p-5 border-b md:border-b-0 md:border-r border-slate-200 bg-slate-50/50" id="controlsArea">
+                <!-- Injected Controls -->
+              </div>
+              
+              <!-- Telemetry Metrics -->
+              <div class="p-5 bg-slate-900 text-white flex flex-col justify-center">
+                <h4 class="text-xs font-mono text-slate-400 mb-3">LIVESTREAM TELEMETRY</h4>
+                <div class="grid grid-cols-2 gap-4" id="telemetryArea">
+                  <!-- Injected Telemetry Data -->
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Audio Context Script (UI Sounds) -->
+  <script>
+    let audioCtx = null;
+    let isAudioMuted = false;
+
+    function playUIClick() {
+      if (isAudioMuted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.05);
+        
+        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+        
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.05);
+      } catch (e) {}
+    }
+
+    function playErrorSound() {
+      if (isAudioMuted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.2);
+        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.2);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.2);
+      } catch (e) {}
+    }
+
+    function toggleAudio() {
+      isAudioMuted = !isAudioMuted;
+      document.getElementById('audioStatusText').innerText = isAudioMuted ? 'Suara UI: Senyap' : 'Suara UI: Aktif';
+      document.getElementById('audioIcon').innerText = isAudioMuted ? '🔇' : '🔊';
+    }
+  </script>
+
+  <!-- Dashboard Application Logic -->
+  <script>
+    /* ==========================================================================
+       DATA: MODULES DEFINITION
+       ========================================================================== */
+    const modules = [
+      {
+        id: 1,
+        menuLabel: "1. Metodologi Sampling",
+        tag: "Fase Perencanaan",
+        title: "Ekstraksi Sampel Sistematis",
+        lead: "Populasi 10.000 faktur tidak efisien diuji 100%. Kita gunakan formulasi statistik untuk mengkalkulasi sampel representatif guna mendeteksi deviasi.",
+        formula: "// Parameter Input Audit\nARO = 5%   // Acceptable Risk\nTER = 6.0% // Tolerable Exception\nEPER = 1.0%// Expected Error\n\nn = 78 Faktur\nInterval (k) = 10.000 / 78 = 128",
+        stickyTitle: "HUKUM BILANGAN BESAR:",
+        stickyText: "Ukuran sampel dipengaruhi parameter risiko (ARO, TER), bukan semata-mata besarnya populasi. Sampel 78 cukup untuk mewakili 10.000 data pada level keyakinan 95%.",
+        insightAnswer: "<p class='mb-2'><strong>Mengapa 78 sampel sudah cukup?</strong></p><p>Metode statistik mengkuantifikasi risiko. Asalkan pengambilan sampel dilakukan secara acak atau sistematis (tanpa bias), sampel kecil mampu memberikan estimasi parameter populasi yang sangat akurat.</p>",
+        renderWidget: () => `
+          <svg class="model-svg max-w-[300px]" viewBox="0 0 320 200">
+            <circle cx="160" cy="100" r="75" fill="#f8fafc" stroke="#94a3b8" stroke-width="4" stroke-dasharray="8,4"/>
+            <circle cx="160" cy="100" r="45" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
+            <circle cx="160" cy="100" r="8" fill="#334155"/>
+            <!-- Roda Gigi Indeks Interval -->
+            <line id="sampleArm" x1="160" y1="100" x2="160" y2="30" stroke="#0d9488" stroke-width="4" stroke-linecap="round"/>
+            <text x="160" y="96" text-anchor="middle" font-size="10" font-family="monospace" font-weight="700" fill="#0f172a">N = 10.000</text>
+            <!-- Penunjuk Indeks -->
+            <path d="M 155,20 L 165,20 L 160,30 Z" fill="#0f172a"/>
+          </svg>
+        `,
+        renderControls: () => `
+          <label class="block text-xs font-bold text-slate-500 mb-2">PENGALI INTERVAL (k)</label>
+          <div class="flex items-center gap-4 mb-4">
+            <input type="range" id="intervalSlider" min="50" max="200" value="128" oninput="DashboardApp.updateM1(this.value)">
+            <span id="kVal" class="font-mono font-bold text-slate-700 bg-white px-2 py-1 border rounded">128</span>
+          </div>
+          <button onclick="DashboardApp.actionM1()" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-medium py-2 px-4 rounded-lg transition shadow-sm">
+            Jalankan Ekstraksi Data
+          </button>
+        `,
+        renderTelemetry: () => `
+          <div>
+            <div class="text-[10px] text-slate-400 mb-1">Populasi (N)</div>
+            <div class="font-mono text-lg font-semibold text-white">10.000</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-slate-400 mb-1">Sampel Diekstrak (n)</div>
+            <div id="nTelVal" class="font-mono text-lg font-semibold text-brand-400">78</div>
+          </div>
+          <div class="col-span-2">
+            <div class="text-[10px] text-slate-400 mb-1">Coverage Probabilitas</div>
+            <div class="font-mono text-sm text-green-400">95% Confidence Level</div>
+          </div>
+        `
+      },
+      {
+        id: 2,
+        menuLabel: "2. Uji Pengendalian",
+        tag: "Fase TOC (Test of Controls)",
+        title: "Evaluasi Otorisasi Kredit",
+        lead: "Dari 78 faktur sampel, ditemukan 2 faktur (FP-1028, FP-1039) tanpa tanda tangan otorisasi batas kredit. Hitung estimasi deviasi total (CUER).",
+        formula: "Sampel (n) = 78\nDeviasi (d) = 2\nSER (Tingkat Sampel) = 2.56%\n\n// Look-up Tabel AICPA (ARO 5%)\nCUER = 7.7%\nBatas: CUER (7.7%) > TER (6.0%)",
+        stickyTitle: "PERINGATAN RISIKO SAMPLING:",
+        stickyText: "SER sebesar 2.56% tidak bisa langsung disimpulkan aman. Karena kita mengambil sampel, batas atas (CUER) mencapai 7.7%. Pengendalian GAGAL diandalkan.",
+        insightAnswer: "<p class='mb-2'><strong>Mengapa kontrol ditolak padahal SER cuma 2.56%?</strong></p><p>Karena ada risiko sampling. Jika di sampel yang cuma 78 saja ada 2 salah, proyeksi statistik ke populasi 10.000 data menunjukkan tingkat kesalahan maksimal bisa mencapai 7.7%. Karena TER kita 6.0%, kita tidak bisa mentolerir risiko ini.</p>",
+        renderWidget: () => `
+          <svg class="model-svg max-w-[300px]" viewBox="0 0 320 200">
+            <!-- Busur Skala Batas Toleransi -->
+            <path d="M 40,150 A 120,120 0 0,1 280,150" fill="none" stroke="#334155" stroke-width="20"/>
+            <!-- Zona Hijau (0 s.d 6% TER) -->
+            <path d="M 40,150 A 120,120 0 0,1 184,36" fill="none" stroke="#10b981" stroke-width="14"/>
+            <!-- Zona Merah (> 6% TER) -->
+            <path d="M 184,36 A 120,120 0 0,1 280,150" fill="none" stroke="#ef4444" stroke-width="14"/>
+            
+            <line x1="184" y1="20" x2="184" y2="48" stroke="#f59e0b" stroke-width="3"/>
+            <text x="184" y="15" text-anchor="middle" font-size="9" font-weight="700" fill="#f59e0b">TER: 6.0%</text>
+            
+            <!-- Jarum Defleksi CUER -->
+            <line id="cuerNeedle" x1="160" y1="150" x2="225" y2="55" stroke="#fff" stroke-width="4" stroke-linecap="round" style="filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));"/>
+            <circle cx="160" cy="150" r="10" fill="#0f172a"/>
+            <rect id="cuerLabelBg" x="205" y="32" width="60" height="20" rx="4" fill="#0f172a" />
+            <text id="needleLabel" x="235" y="45" text-anchor="middle" font-size="10" font-family="monospace" font-weight="700" fill="#ef4444">CUER 7.7%</text>
+          </svg>
+        `,
+        renderControls: () => `
+          <label class="block text-xs font-bold text-slate-500 mb-2">INPUT JUMLAH DEVIASI (d)</label>
+          <div class="flex items-center gap-4 mb-2">
+            <input type="range" id="devSlider" min="0" max="4" value="2" oninput="DashboardApp.updateM2(this.value)">
+            <span id="devVal" class="font-mono font-bold text-slate-700 bg-white px-2 py-1 border rounded">2</span>
+          </div>
+          <p class="text-[10px] text-slate-400 mt-2">Geser slider untuk melihat proyeksi CUER berdasarkan temuan sampel.</p>
+        `,
+        renderTelemetry: () => `
+          <div>
+            <div class="text-[10px] text-slate-400 mb-1">Status Kontrol</div>
+            <div id="tocStatus" class="font-mono text-sm font-semibold text-rose-400">DITOLAK</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-slate-400 mb-1">Control Risk (CR)</div>
+            <div id="crStatus" class="font-mono text-sm font-semibold text-rose-400">HIGH</div>
+          </div>
+          <div class="col-span-2">
+            <div class="text-[10px] text-slate-400 mb-1">Tindakan Sistem</div>
+            <div id="actionStatus" class="font-mono text-xs text-rose-200">Perluas pengujian substantif (Substantive Test)</div>
+          </div>
+        `
+      },
+      {
+        id: 3,
+        menuLabel: "3. Investigasi Fraud",
+        tag: "Fase Skeptisisme (SA 240)",
+        title: "Deteksi Transaksi Fiktif",
+        lead: "Atribut kelengkapan Surat Jalan (DO) lolos secara kuantitatif (CUER 5.8% < TER 6.0%). Namun 1 deviasi tersebut adalah FP-1062 (Rp 155.4 Jt) yang dicatat tanpa pengiriman barang aktual.",
+        formula: "Evaluasi Kualitatif SA 240:\nDeviasi tunggal != Error biasa\nFP-1062 = Transaksi fiktif akhir tahun.\nNilai = Rp 155,400,000 (Overstatement Laba)",
+        stickyTitle: "FRAUD RED FLAGS:",
+        stickyText: "Satu indikasi fraud disengaja oleh manajemen membatalkan seluruh kepercayaan atas statistik normal. Auditor harus menginvestigasi motivasi manajemen.",
+        insightAnswer: "<p class='mb-2'><strong>Mengapa tidak mengandalkan CUER 5.8%?</strong></p><p>Sampling statistik didesain untuk mendeteksi 'error' (kesalahan tak disengaja). Fraud adalah kesengajaan. Jika ditemukan 1 saja indikasi fraud, auditor wajib mengubah pendekatan audit ke arah investigasi komprehensif, terlepas dari hasil statistiknya.</p>",
+        renderWidget: () => `
+          <svg class="model-svg max-w-[300px]" viewBox="0 0 320 200">
+            <!-- Saluran Konveyor Dokumen -->
+            <rect x="30" y="80" width="260" height="20" fill="#334155" rx="4"/>
+            <!-- Pintu Jebakan Ejeksi (Trapdoor) -->
+            <line id="trapDoorLine" x1="160" y1="80" x2="200" y2="120" stroke="#ef4444" stroke-width="6" stroke-linecap="round"/>
+            <!-- Kotak Fraud FP-1062 Terlempar -->
+            <rect id="fraudBox" x="175" y="130" width="70" height="40" fill="#fef2f2" stroke="#ef4444" stroke-width="2" rx="4"/>
+            <text x="210" y="148" text-anchor="middle" font-size="9" font-family="monospace" font-weight="700" fill="#991b1b">FP-1062</text>
+            <text x="210" y="160" text-anchor="middle" font-size="8" fill="#ef4444">Rp 155,4 Jt</text>
+            <!-- Saluran Normal Lolos -->
+            <line x1="200" y1="80" x2="290" y2="80" stroke="#10b981" stroke-width="4"/>
+            <text x="245" y="70" text-anchor="middle" font-size="8" font-weight="700" fill="#10b981">DATA SAH</text>
+          </svg>
+        `,
+        renderControls: () => `
+          <div class="h-full flex flex-col justify-center">
+            <p class="text-sm text-slate-600 mb-4">Sistem mendeteksi anomali pada sampel. Lakukan konfirmasi piutang independen.</p>
+            <button onclick="DashboardApp.actionM3()" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-medium py-3 px-4 rounded-lg transition shadow-sm flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+              Ejeksi Transaksi Fraud
+            </button>
+          </div>
+        `,
+        renderTelemetry: () => `
+          <div>
+            <div class="text-[10px] text-slate-400 mb-1">Kuantitatif (CUER)</div>
+            <div class="font-mono text-sm font-semibold text-green-400">5.8% (PASS)</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-slate-400 mb-1">Kualitatif (Fraud)</div>
+            <div id="fraudStatus" class="font-mono text-sm font-semibold text-rose-400">TERDETEKSI</div>
+          </div>
+          <div class="col-span-2">
+            <div class="text-[10px] text-slate-400 mb-1">Rekomendasi Penyesuaian (AJE)</div>
+            <div id="ajeStatus" class="font-mono text-xs text-white bg-rose-900/50 p-1 rounded inline-block">Draft AJE-01: Batal Omzet Rp155.4Jt</div>
+          </div>
+        `
+      },
+      {
+        id: 4,
+        menuLabel: "4. Evaluasi Materialitas",
+        tag: "Fase Pelaporan (SA 700/705)",
+        title: "Timbangan Rekonsiliasi Neraca",
+        lead: "Terdapat 3 draft Jurnal Penyesuaian (AJE) senilai total Rp 245.4 Juta. AJE-01 sebesar Rp 155.4 Juta ditolak klien karena alasan target bonus. Bandingkan dengan Materialitas (Rp 90.7 Juta).",
+        formula: "// Agregasi AJE:\nAJE-01 (Ditolak) = Rp 155.400.000\nAJE-02 (Diterima)= Rp  45.000.000\nAJE-03 (Diterima)= Rp  45.000.000\n\nSalah Saji Tersisa = Rp 155.400.000\nStatus: > PM (Rp 90.700.000)",
+        stickyTitle: "KRITERIA OPINI AUDIT:",
+        stickyText: "Karena salah saji tersisa (Rp 155.4Jt) melebihi batas materialitas, laporan keuangan tidak bebas dari salah saji material. Opini WTP tidak dapat diberikan.",
+        insightAnswer: "<p class='mb-2'><strong>Mengapa opini WDP (Kualifikasi), bukan Tidak Wajar (Adverse)?</strong></p><p>Meskipun material, salah saji ini terlokalisasi hanya pada akun Penjualan dan Piutang Dagang. Ini tidak bersifat <em>pervasive</em> (menyeluruh) yang merusak seluruh pemahaman atas laporan keuangan.</p>",
+        renderWidget: () => `
+          <svg class="model-svg max-w-[300px]" viewBox="0 0 320 200">
+            <!-- Fulcrum Timbangan -->
+            <polygon points="160,120 140,160 180,160" fill="#475569"/>
+            
+            <!-- Lengan Timbangan -->
+            <g id="balanceScaleGrp" style="transform-origin: 160px 120px;">
+              <line x1="60" y1="120" x2="260" y2="120" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+              
+              <!-- Cawan Kiri (Debet) -->
+              <line x1="60" y1="120" x2="60" y2="145" stroke="#94a3b8" stroke-width="2"/>
+              <path d="M 35,145 Q 60,165 85,145 Z" fill="#e2e8f0" stroke="#0f172a" stroke-width="2"/>
+              <text x="60" y="140" text-anchor="middle" font-size="8" font-weight="700" fill="#0369a1">AJE DEBET</text>
+              
+              <!-- Cawan Kanan (Kredit) -->
+              <line x1="260" y1="120" x2="260" y2="145" stroke="#94a3b8" stroke-width="2"/>
+              <path d="M 235,145 Q 260,165 285,145 Z" fill="#e2e8f0" stroke="#0f172a" stroke-width="2"/>
+              <text x="260" y="140" text-anchor="middle" font-size="8" font-weight="700" fill="#047857">AJE KREDIT</text>
+            </g>
+            <circle cx="160" cy="120" r="6" fill="#f59e0b"/>
+            
+            <!-- Teks Base -->
+            <rect x="100" y="170" width="120" height="20" rx="4" fill="#0f172a"/>
+            <text id="balanceStatusText" x="160" y="183" text-anchor="middle" font-size="10" font-family="monospace" font-weight="700" fill="#ef4444">UNBALANCED</text>
+          </svg>
+        `,
+        renderControls: () => `
+          <label class="block text-xs font-bold text-slate-500 mb-2">RESPON MANAJEMEN PT NSP</label>
+          <div class="space-y-3">
+            <button onclick="DashboardApp.updateM4('reject')" id="btnRejectAje" class="w-full bg-slate-800 text-white text-sm font-medium py-2 px-3 rounded text-left flex justify-between items-center ring-2 ring-brand-500">
+              <span>Tolak AJE-01 (Kondisi Saat Ini)</span>
+              <span class="text-xs bg-rose-500 px-2 py-1 rounded">Material</span>
+            </button>
+            <button onclick="DashboardApp.updateM4('accept')" id="btnAcceptAje" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium py-2 px-3 rounded text-left flex justify-between items-center transition">
+              <span>Setujui Seluruh Koreksi</span>
+              <span class="text-xs bg-green-500 text-white px-2 py-1 rounded hidden" id="badgeAccept">Terkoreksi</span>
+            </button>
+          </div>
+        `,
+        renderTelemetry: () => `
+          <div>
+            <div class="text-[10px] text-slate-400 mb-1">Salah Saji Tersisa</div>
+            <div id="misstateTel" class="font-mono text-sm font-semibold text-rose-400">Rp 155.4 Jt</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-slate-400 mb-1">Threshold (PM)</div>
+            <div class="font-mono text-sm font-semibold text-slate-300">Rp 90.7 Jt</div>
+          </div>
+          <div class="col-span-2">
+            <div class="text-[10px] text-slate-400 mb-1">Rekomendasi Opini Audit</div>
+            <div id="opinionTel" class="font-mono text-lg font-bold text-amber-400">WDP (QUALIFIED)</div>
+          </div>
+        `
+      },
+      {
+        id: 5,
+        menuLabel: "5. Uji Kompetensi",
+        tag: "Fase Evaluasi Diri",
+        title: "Quality Review Tim Audit",
+        lead: "Sebagai manajer penugasan, tinjau kembali keputusan lapangan yang diambil oleh tim pelaksana sebelum penerbitan laporan akhir.",
+        formula: "Indikator Kelulusan:\n- Pemahaman Risiko Sampling (SA 530)\n- Respon Fraud (SA 240)\n- Formulasi Opini (SA 705)\n\nTarget Skor: 100% Akurasi.",
+        stickyTitle: "PANDUAN REVIEW:",
+        stickyText: "Kerjakan 2 skenario di panel kanan. Pilihan Anda akan divalidasi langsung oleh sistem. Jika salah, tinjau ulang modul terkait.",
+        insightAnswer: "<p class='mb-2'><strong>Mengapa quality review penting?</strong></p><p>KAP memiliki standar pengendalian mutu. Kegagalan mendeteksi kesalahan berakibat pada kegagalan audit (audit failure) yang berisiko tuntutan hukum dari pihak ketiga (investor/kreditor).</p>",
+        renderWidget: () => `
+          <div class="w-full h-full flex flex-col justify-between text-left p-2">
+            <div id="quizArea" class="space-y-4 w-full">
+              <!-- Q1 -->
+              <div class="bg-white border border-slate-200 p-4 rounded-lg shadow-sm">
+                <p class="text-sm font-semibold text-slate-800 mb-3">Skenario 1: Jika sampel mengindikasikan CUER 7.7% padahal batas toleransi (TER) adalah 6.0%, tindakan yang tepat adalah?</p>
+                <div class="space-y-2 text-xs">
+                  <div class="quiz-card p-3 border border-slate-200 rounded cursor-pointer hover:bg-slate-50" onclick="DashboardApp.answerQuiz(1, false, this)">
+                    A. Menerima pengendalian karena masih di bawah 10%.
+                  </div>
+                  <div class="quiz-card p-3 border border-slate-200 rounded cursor-pointer hover:bg-slate-50" onclick="DashboardApp.answerQuiz(1, true, this)">
+                    B. Menolak pengendalian, menaikkan Control Risk (CR), dan memperluas sampel substantif.
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Q2 -->
+              <div class="bg-white border border-slate-200 p-4 rounded-lg shadow-sm">
+                <p class="text-sm font-semibold text-slate-800 mb-3">Skenario 2: Jika klien menolak jurnal penyesuaian atas transaksi fiktif yang nilainya material namun tidak pervasif, opini yang diberikan adalah?</p>
+                <div class="space-y-2 text-xs">
+                  <div class="quiz-card p-3 border border-slate-200 rounded cursor-pointer hover:bg-slate-50" onclick="DashboardApp.answerQuiz(2, true, this)">
+                    A. Opini Wajar Dengan Pengecualian (WDP / Qualified Opinion).
+                  </div>
+                  <div class="quiz-card p-3 border border-slate-200 rounded cursor-pointer hover:bg-slate-50" onclick="DashboardApp.answerQuiz(2, false, this)">
+                    B. Opini Tidak Memberikan Pendapat (Disclaimer).
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `,
+        renderControls: () => `
+          <div class="h-full flex flex-col items-center justify-center text-center">
+            <div class="text-[50px] mb-2" id="scoreIcon">📝</div>
+            <h4 class="font-bold text-slate-800 mb-1">Status Kompetensi</h4>
+            <p class="text-sm text-slate-500 mb-4" id="scoreText">Selesaikan tes di samping untuk melihat hasil evaluasi Anda.</p>
+            <div class="font-mono text-xl font-bold bg-slate-100 text-slate-700 px-4 py-2 rounded-lg border border-slate-200" id="scoreDigit">0 / 2</div>
+          </div>
+        `,
+        renderTelemetry: () => `
+          <div>
+            <div class="text-[10px] text-slate-400 mb-1">Uji Pemahaman</div>
+            <div class="font-mono text-sm font-semibold text-white" id="telQ1">Belum dijawab</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-slate-400 mb-1">Uji Opini</div>
+            <div class="font-mono text-sm font-semibold text-white" id="telQ2">Belum dijawab</div>
+          </div>
+          <div class="col-span-2">
+            <div class="text-[10px] text-slate-400 mb-1">Rekomendasi KAP</div>
+            <div id="kapReco" class="font-mono text-xs text-amber-400">Menunggu penyelesaian...</div>
+          </div>
+        `
+      }
+    ];
+
+    /* ==========================================================================
+       DASHBOARD CONTROLLER
+       ========================================================================== */
+    const DashboardApp = {
+      activeModuleId: 1,
+      quizAnswers: { 1: null, 2: null },
+      quizScore: 0,
+
+      init: function() {
+        this.renderSidebar();
+        this.loadModule(1);
+      },
+
+      renderSidebar: function() {
+        const nav = document.getElementById('navMenu');
+        nav.innerHTML = modules.map(m => `
+          <button onclick="DashboardApp.loadModule(${m.id})" id="navBtn-${m.id}" class="w-full text-left px-4 py-2.5 rounded-lg text-sm transition-colors duration-200 ${m.id === this.activeModuleId ? 'bg-brand-900/50 text-brand-400 font-semibold border-l-2 border-brand-500' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}">
+            ${m.menuLabel}
+          </button>
+        `).join('');
+      },
+
+      loadModule: function(id) {
+        if(this.activeModuleId !== id) playUIClick();
+        this.activeModuleId = id;
+        this.renderSidebar();
+        
+        const mod = modules.find(m => m.id === id);
+        
+        // Update Content Area
+        document.getElementById('panelTag').innerText = mod.tag;
+        document.getElementById('panelTitle').innerText = mod.title;
+        document.getElementById('panelLead').innerText = mod.lead;
+        document.getElementById('panelFormula').innerText = mod.formula;
+        document.getElementById('panelStickyTitle').innerText = mod.stickyTitle;
+        document.getElementById('panelStickyText').innerText = mod.stickyText;
+        
+        // Reset Insight
+        document.getElementById('insightContent').innerHTML = mod.insightAnswer;
+        document.getElementById('insightContent').classList.remove('open');
+        document.getElementById('insightChevron').style.transform = 'rotate(0deg)';
+
+        // Inject Dynamic Components
+        document.getElementById('widgetArea').innerHTML = mod.renderWidget();
+        document.getElementById('controlsArea').innerHTML = mod.renderControls();
+        document.getElementById('telemetryArea').innerHTML = mod.renderTelemetry();
+
+        // Restore state if returning to modules
+        if (id === 1) this.updateM1(document.getElementById('intervalSlider')?.value || 128, true);
+        if (id === 2) this.updateM2(document.getElementById('devSlider')?.value || 2, true);
+        if (id === 4) this.updateM4('reject', true);
+        if (id === 5) this.restoreQuizState();
+      },
+
+      // Module 1 Handlers
+      updateM1: function(val, isSilent = false) {
+        if(!isSilent) playUIClick();
+        const k = parseInt(val);
+        const n = Math.round(10000 / k);
+        const elK = document.getElementById('kVal');
+        const elN = document.getElementById('nTelVal');
+        const arm = document.getElementById('sampleArm');
+        
+        if(elK) elK.innerText = k;
+        if(elN) elN.innerText = n;
+        
+        if (arm) {
+          const deg = (k * 3) % 360;
+          arm.style.transform = `rotate(${deg}deg)`;
+          arm.style.transformOrigin = '160px 100px';
+        }
+      },
+      actionM1: function() {
+        playUIClick();
+        const arm = document.getElementById('sampleArm');
+        if (arm) {
+          arm.style.transition = 'transform 1s cubic-bezier(0.1, 0.7, 0.1, 1)';
+          const currentDeg = getComputedStyle(arm).transform;
+          // Simple spin effect hack
+          arm.style.transform = `rotate(1080deg)`;
+          setTimeout(() => {
+            arm.style.transition = 'transform 0.4s ease';
+            this.updateM1(document.getElementById('intervalSlider').value, true);
+          }, 1000);
+        }
+      },
+
+      // Module 2 Handlers
+      updateM2: function(val, isSilent = false) {
+        if(!isSilent) playUIClick();
+        const devs = parseInt(val);
+        const cuers = [3.8, 5.8, 7.7, 9.5, 11.2]; // Approx based on tables
+        const cuer = cuers[devs];
+        
+        const devVal = document.getElementById('devVal');
+        const needle = document.getElementById('cuerNeedle');
+        const label = document.getElementById('needleLabel');
+        const labelBg = document.getElementById('cuerLabelBg');
+        const tocStat = document.getElementById('tocStatus');
+        const crStat = document.getElementById('crStatus');
+        const actStat = document.getElementById('actionStatus');
+        
+        if(devVal) devVal.innerText = devs;
+        
+        if(needle && label && labelBg) {
+          // Calculate angle or position. Simplified linear mapping
+          const base = 50;
+          const max = 270;
+          const spread = (cuer - 2.0) * 20; 
+          let x2 = base + spread;
+          x2 = Math.max(50, Math.min(270, x2));
+          
+          needle.setAttribute('x2', x2);
+          label.innerText = `CUER ${cuer}%`;
+          label.setAttribute('x', x2 + 10);
+          labelBg.setAttribute('x', x2 - 20);
+
+          if (cuer > 6.0) {
+            label.setAttribute('fill', '#ef4444');
+            tocStat.innerText = "DITOLAK";
+            tocStat.className = "font-mono text-sm font-semibold text-rose-400";
+            crStat.innerText = "HIGH";
+            crStat.className = "font-mono text-sm font-semibold text-rose-400";
+            actStat.innerText = "Perluas pengujian substantif piutang (Extensive Substantive)";
+          } else {
+            label.setAttribute('fill', '#10b981');
+            tocStat.innerText = "DITERIMA";
+            tocStat.className = "font-mono text-sm font-semibold text-emerald-400";
+            crStat.innerText = "LOW";
+            crStat.className = "font-mono text-sm font-semibold text-emerald-400";
+            actStat.innerText = "Pengendalian efektif. Uji substantif dapat dikurangi.";
+          }
+        }
+      },
+
+      // Module 3 Handlers
+      actionM3: function() {
+        playErrorSound();
+        const door = document.getElementById('trapDoorLine');
+        const box = document.getElementById('fraudBox');
+        if (door && box) {
+          door.style.transform = 'rotate(-30deg)';
+          door.style.transformOrigin = '160px 80px';
+          
+          box.style.transform = 'translateY(35px)';
+          box.style.transition = 'transform 0.4s cubic-bezier(0.4, 0, 0.2, 1)';
+        }
+      },
+
+      // Module 4 Handlers
+      updateM4: function(decision, isSilent = false) {
+        if(!isSilent) playUIClick();
+        const scale = document.getElementById('balanceScaleGrp');
+        const statusText = document.getElementById('balanceStatusText');
+        const misstateTel = document.getElementById('misstateTel');
+        const opinionTel = document.getElementById('opinionTel');
+        const globalOpinion = document.getElementById('globalOpinion');
+        
+        const btnReject = document.getElementById('btnRejectAje');
+        const btnAccept = document.getElementById('btnAcceptAje');
+
+        if(decision === 'reject') {
+          if(btnReject) {
+            btnReject.classList.replace('bg-slate-100', 'bg-slate-800');
+            btnReject.classList.replace('text-slate-700', 'text-white');
+            btnReject.classList.add('ring-2', 'ring-brand-500');
+            btnAccept.classList.replace('bg-slate-800', 'bg-slate-100');
+            btnAccept.classList.replace('text-white', 'text-slate-700');
+            btnAccept.classList.remove('ring-2', 'ring-brand-500');
+          }
+
+          if(scale) scale.style.transform = 'rotate(-8deg)';
+          if(statusText) {
+            statusText.textContent = "UNBALANCED (> PM)";
+            statusText.setAttribute('fill', '#ef4444');
+          }
+          if(misstateTel) {
+            misstateTel.innerText = "Rp 155.4 Jt";
+            misstateTel.className = "font-mono text-sm font-semibold text-rose-400";
+            opinionTel.innerText = "WDP (QUALIFIED)";
+            opinionTel.className = "font-mono text-lg font-bold text-amber-400";
+            globalOpinion.innerText = "WDP (Qualified)";
+            globalOpinion.className = "text-lg font-bold text-amber-500";
+          }
+        } else {
+          if(btnAccept) {
+            btnAccept.classList.replace('bg-slate-100', 'bg-slate-800');
+            btnAccept.classList.replace('text-slate-700', 'text-white');
+            btnAccept.classList.add('ring-2', 'ring-brand-500');
+            btnReject.classList.replace('bg-slate-800', 'bg-slate-100');
+            btnReject.classList.replace('text-white', 'text-slate-700');
+            btnReject.classList.remove('ring-2', 'ring-brand-500');
+          }
+
+          if(scale) scale.style.transform = 'rotate(0deg)';
+          if(statusText) {
+            statusText.textContent = "100% BALANCED";
+            statusText.setAttribute('fill', '#10b981');
+          }
+          if(misstateTel) {
+            misstateTel.innerText = "Rp 0 (Clear)";
+            misstateTel.className = "font-mono text-sm font-semibold text-emerald-400";
+            opinionTel.innerText = "WTP (UNMODIFIED)";
+            opinionTel.className = "font-mono text-lg font-bold text-emerald-400";
+            globalOpinion.innerText = "WTP (Unmodified)";
+            globalOpinion.className = "text-lg font-bold text-emerald-500";
+          }
+        }
+      },
+
+      // Module 5 Handlers
+      answerQuiz: function(qNum, isCorrect, el) {
+        if (this.quizAnswers[qNum] !== null) return; // Prevent double answer
+        playUIClick();
+        
+        this.quizAnswers[qNum] = isCorrect;
+        
+        const siblings = el.parentElement.children;
+        for(let s of siblings) {
+          s.style.pointerEvents = 'none'; // lock
+          s.classList.remove('hover:bg-slate-50');
+        }
+
+        if (isCorrect) {
+          el.classList.add('correct');
+          this.quizScore++;
+        } else {
+          el.classList.add('wrong');
+          playErrorSound();
+        }
+
+        this.updateQuizUI();
+      },
+
+      updateQuizUI: function() {
+        const scoreDigit = document.getElementById('scoreDigit');
+        const scoreIcon = document.getElementById('scoreIcon');
+        const scoreText = document.getElementById('scoreText');
+        const t1 = document.getElementById('telQ1');
+        const t2 = document.getElementById('telQ2');
+        const reco = document.getElementById('kapReco');
+
+        if(scoreDigit) scoreDigit.innerText = `${this.quizScore} / 2`;
+
+        if (this.quizAnswers[1] !== null) {
+          t1.innerText = this.quizAnswers[1] ? "Tepat (Lulus)" : "Salah Analisa";
+          t1.className = `font-mono text-sm font-semibold ${this.quizAnswers[1] ? 'text-emerald-400' : 'text-rose-400'}`;
+        }
+        if (this.quizAnswers[2] !== null) {
+          t2.innerText = this.quizAnswers[2] ? "Tepat (Lulus)" : "Salah Analisa";
+          t2.className = `font-mono text-sm font-semibold ${this.quizAnswers[2] ? 'text-emerald-400' : 'text-rose-400'}`;
+        }
+
+        if (this.quizAnswers[1] !== null && this.quizAnswers[2] !== null) {
+          if (this.quizScore === 2) {
+            scoreIcon.innerText = "🏆";
+            scoreText.innerText = "Sempurna! Anda memiliki kompetensi teknis yang memadai.";
+            reco.innerText = "Siap Rilis Laporan Audit.";
+            reco.className = "font-mono text-xs text-emerald-400 font-bold";
+          } else {
+            scoreIcon.innerText = "⚠️";
+            scoreText.innerText = "Kompentensi belum memadai. Lakukan review manual standar SA.";
+            reco.innerText = "Tahan Rilis. Wajib re-training.";
+            reco.className = "font-mono text-xs text-rose-400 font-bold";
+          }
+        }
+      },
+
+      restoreQuizState: function() {
+        // Simple visual restore (logic avoids saving full DOM, just scores)
+        if(this.quizAnswers[1] !== null || this.quizAnswers[2] !== null) {
+           this.updateQuizUI();
+           // Lock the UI visually if visited again
+           const cards = document.querySelectorAll('.quiz-card');
+           cards.forEach(c => c.style.pointerEvents = 'none');
+        }
+      }
+    };
+
+    // Global Toggle Function for "Analisis Kritis" box
+    function toggleInsight() {
+      const content = document.getElementById('insightContent');
+      const chevron = document.getElementById('insightChevron');
+      const isOpen = content.classList.contains('open');
+      
+      playUIClick();
+
+      if (isOpen) {
+        content.classList.remove('open');
+        chevron.style.transform = 'rotate(0deg)';
+      } else {
+        content.classList.add('open');
+        chevron.style.transform = 'rotate(180deg)';
+      }
+    }
+
+    // Init App on load
+    window.addEventListener('DOMContentLoaded', () => {
+      DashboardApp.init();
+    });
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buku Hidup 3D Interaktif: Audit Sampling Statistik PT NSP (Arens Ch. 15)</title>
+  <style>
+    :root {
+      --desk-bg: radial-gradient(circle at 50% 40%, #2c1d11 0%, #120b06 100%);
+      --cover-leather: #5a2a18;
+      --cover-edge: #38180c;
+      --paper-cream: #fdfbf7;
+      --paper-dark: #f3ece0;
+      --paper-border: #e2d5c3;
+      --ink-primary: #231f20;
+      --ink-muted: #6b635b;
+      --accent-red: #c53030;
+      --accent-green: #276749;
+      --accent-gold: #b7791f;
+      --accent-blue: #2b6cb0;
+      --font-serif: "Georgia", "Palatino Linotype", "Book Antiqua", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "Courier New", Courier, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--desk-bg);
+      color: var(--ink-primary);
+      font-family: var(--font-serif);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      perspective: 1800px;
+      padding: 20px;
+    }
+
+    /* Top Navigation Toolbar */
+    .top-toolbar {
+      width: 100%;
+      max-width: 1100px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      color: #e2d5c3;
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+    }
+
+    .toolbar-title {
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-pill {
+      background: rgba(183, 121, 31, 0.25);
+      border: 1px solid var(--accent-gold);
+      color: #ecc94b;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 0.7rem;
+      font-family: var(--font-mono);
+    }
+
+    .btn-tool {
+      background: #2a1a10;
+      border: 1px solid #6b4d32;
+      color: #e2d5c3;
+      padding: 6px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-tool:hover {
+      background: #422a1b;
+      border-color: #9c734e;
+    }
+
+    /* 3D Book Container */
+    .book-viewport {
+      width: 100%;
+      max-width: 1100px;
+      height: 640px;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.4s ease;
+    }
+
+    .book-spine-shadow {
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 50px;
+      height: 670px;
+      background: rgba(0, 0, 0, 0.45);
+      filter: blur(15px);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .book-table {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      background: var(--cover-leather);
+      border-radius: 12px;
+      box-shadow: 
+        0 25px 50px -12px rgba(0, 0, 0, 0.85),
+        0 0 0 6px var(--cover-edge),
+        inset 0 0 15px rgba(0, 0, 0, 0.6);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 14px 18px;
+      transform-style: preserve-3d;
+    }
+
+    /* Facing Pages Layout */
+    .page {
+      background: var(--paper-cream);
+      background-image: 
+        radial-gradient(circle at 50% 50%, rgba(255,255,255,0.8), rgba(243, 236, 224, 0.4)),
+        linear-gradient(to right, rgba(0,0,0,0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 100%;
+      padding: 30px 36px;
+      position: relative;
+      box-shadow: inset 0 0 25px rgba(139, 107, 73, 0.15);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      border: 1px solid var(--paper-border);
+    }
+
+    .page-left {
+      border-top-left-radius: 8px;
+      border-bottom-left-radius: 8px;
+      border-right: 1px solid #d4c5b1;
+      box-shadow: inset -15px 0 25px -10px rgba(0,0,0,0.22);
+    }
+
+    .page-right {
+      border-top-right-radius: 8px;
+      border-bottom-right-radius: 8px;
+      border-left: 1px solid #d4c5b1;
+      box-shadow: inset 15px 0 25px -10px rgba(0,0,0,0.22);
+    }
+
+    /* Gutter Shadow Center */
+    .gutter-overlay {
+      position: absolute;
+      top: 14px;
+      bottom: 14px;
+      left: calc(50% - 15px);
+      width: 30px;
+      background: linear-gradient(to right, 
+        rgba(0,0,0,0.25) 0%, 
+        rgba(0,0,0,0.02) 48%, 
+        rgba(0,0,0,0.02) 52%, 
+        rgba(0,0,0,0.25) 100%);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Bookmark Ribbon */
+    .bookmark-ribbon {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 22px;
+      height: 280px;
+      background: #8b0000;
+      box-shadow: 2px 4px 10px rgba(0,0,0,0.4);
+      z-index: 12;
+      clip-path: polygon(0 0, 100% 0, 100% 90%, 50% 100%, 0 90%);
+      pointer-events: none;
+    }
+
+    /* Page Content Styling */
+    .chapter-tag {
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--accent-gold);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    h2.page-title {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: #2b1810;
+      line-height: 1.25;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #e2d5c3;
+      padding-bottom: 8px;
+    }
+
+    p.lead-text {
+      font-size: 0.92rem;
+      line-height: 1.6;
+      color: #38302a;
+      margin-bottom: 12px;
+    }
+
+    .formula-card {
+      background: #f4ede2;
+      border-left: 3px solid var(--accent-gold);
+      padding: 10px 14px;
+      margin: 12px 0;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: #2b1810;
+      border-radius: 0 4px 4px 0;
+      box-shadow: 2px 2px 6px rgba(0,0,0,0.04);
+    }
+
+    .sticky-note {
+      background: #fefcbf;
+      border: 1px solid #f6e05e;
+      color: #744210;
+      padding: 10px 12px;
+      border-radius: 2px;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      margin-top: 14px;
+      box-shadow: 3px 3px 8px rgba(0,0,0,0.08);
+      transform: rotate(-0.5deg);
+    }
+
+    .sticky-note strong {
+      display: block;
+      margin-bottom: 4px;
+      font-family: var(--font-sans);
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      letter-spacing: 0.5px;
+    }
+
+    /* Predict then Reveal Flap */
+    .flap-container {
+      margin: 14px 0;
+      border: 1px dashed #b7791f;
+      border-radius: 6px;
+      background: #faf5ee;
+      padding: 10px;
+    }
+
+    .flap-prompt {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #744210;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .flap-lid {
+      background: #ebd8bf;
+      border: 1px solid #c9b08f;
+      padding: 8px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #4a341e;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+      transition: all 0.2s ease;
+    }
+
+    .flap-lid:hover {
+      background: #e2cbb0;
+    }
+
+    .flap-content {
+      display: none;
+      padding: 10px 8px 4px 8px;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: #2d3748;
+      border-top: 1px solid #dec4a6;
+      margin-top: 6px;
+    }
+
+    .flap-container.open .flap-content {
+      display: block;
+      animation: fadeIn 0.3s ease;
+    }
+
+    /* Pop-Up Lab Container on Right Page */
+    .pop-up-stage {
+      background: #f7f3eb;
+      border: 1px solid #e0d5c3;
+      border-radius: 8px;
+      padding: 16px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.05);
+    }
+
+    .stage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #e2d7c5;
+      padding-bottom: 6px;
+    }
+
+    .stage-title {
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #4a3b32;
+    }
+
+    .stage-interactive-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    /* 3D Pop-Up Cardboard Visual Elements */
+    .pop-up-model {
+      width: 100%;
+      height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-style: preserve-3d;
+      margin-bottom: 12px;
+    }
+
+    svg.model-svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 15px 12px rgba(0,0,0,0.18));
+      transition: transform 0.3s ease;
+    }
+
+    /* Controls & Sliders */
+    .controls-panel {
+      width: 100%;
+      background: #efe8dc;
+      padding: 10px 14px;
+      border-radius: 6px;
+      border: 1px solid #d9ccb9;
+      font-family: var(--font-sans);
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 0.78rem;
+    }
+
+    .control-row:last-child {
+      margin-bottom: 0;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      margin: 0 10px;
+      accent-color: var(--accent-gold);
+      cursor: pointer;
+    }
+
+    .btn-action {
+      background: var(--cover-leather);
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .btn-action:hover {
+      background: #7a3a22;
+    }
+
+    /* Telemetry Pill Display */
+    .telemetry-board {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+    }
+
+    .telemetry-cell {
+      background: #fff;
+      border: 1px solid #d8cbba;
+      padding: 6px 8px;
+      border-radius: 4px;
+      text-align: center;
+    }
+
+    .telemetry-label {
+      color: #718096;
+      font-size: 0.65rem;
+      display: block;
+    }
+
+    .telemetry-val {
+      font-weight: 700;
+      color: #1a202c;
+    }
+
+    /* Navigation Bar at Bottom */
+    .nav-bar {
+      margin-top: 16px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-sans);
+    }
+
+    .page-indicator {
+      color: #e2d5c3;
+      font-size: 0.85rem;
+      font-weight: 600;
+      min-width: 120px;
+      text-align: center;
+    }
+
+    /* Teacher Mode Modal */
+    .teacher-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.9);
+      z-index: 1000;
+      padding: 30px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .teacher-overlay.active {
+      display: flex;
+    }
+
+    .teacher-modal {
+      background: var(--paper-cream);
+      width: 90%;
+      max-width: 1000px;
+      height: 85vh;
+      border-radius: 10px;
+      padding: 24px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .btn-close-modal {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: var(--accent-red);
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    /* Animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Quiz Challenge Options */
+    .quiz-card {
+      background: #fff;
+      border: 1px solid #decbb5;
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .quiz-card:hover {
+      background: #faf4eb;
+      border-color: var(--accent-gold);
+    }
+
+    .quiz-card.correct {
+      background: #def7ec;
+      border-color: #31c48d;
+      color: #03543f;
+    }
+
+    .quiz-card.wrong {
+      background: #fde8e8;
+      border-color: #f98080;
+      color: #9b1c1c;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Toolbar -->
+  <div class="top-toolbar">
+    <div class="toolbar-title">
+      <span>📖 THE LIVING 3D AUDIT TEXTBOOK</span>
+      <span class="badge-pill">Arens Ch. 15 / SA 530</span>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button id="btnAudioToggle" class="btn-tool" onclick="toggleAudio()">
+        🔊 Audio: <span id="audioStatusText">Aktif</span>
+      </button>
+      <button class="btn-tool" onclick="toggleTeacherMode()">
+        🎓 Mode Pengajar (Full Screen)
+      </button>
+    </div>
+  </div>
+
+  <!-- 3D Book Viewport -->
+  <div class="book-viewport">
+    <div class="book-spine-shadow"></div>
+    <div class="bookmark-ribbon"></div>
+    <div class="gutter-overlay"></div>
+
+    <!-- The Two Facing Pages -->
+    <div class="book-table">
+      
+      <!-- LEFT PAGE: Theory, Formulas, & Sticky Annotations -->
+      <div id="pageLeft" class="page page-left">
+        <!-- Content will be rendered by JS based on current chapter -->
+      </div>
+
+      <!-- RIGHT PAGE: Interactive Pop-Up Model & Mechanics Lab -->
+      <div id="pageRight" class="page page-right">
+        <!-- Content will be rendered by JS based on current chapter -->
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Bottom Navigation Buttons -->
+  <div class="nav-bar">
+    <button class="btn-tool" onclick="prevChapter()">◀ Halaman Sebelumnya</button>
+    <div id="pageNumberLabel" class="page-indicator">Bab 1 / 5</div>
+    <button class="btn-tool" onclick="nextChapter()">Halaman Berikutnya ▶</button>
+  </div>
+
+  <!-- Teacher Mode Modal Display -->
+  <div id="teacherModal" class="teacher-overlay">
+    <div class="teacher-modal">
+      <button class="btn-close-modal" onclick="toggleTeacherMode()">Tutup Mode Pengajar ✖</button>
+      <h2 id="teacherModalTitle" style="margin-bottom:12px; color:#2b1810;">Tampilan Pembelajaran Layar Penuh</h2>
+      <div id="teacherModalContent" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+        <!-- Injected clone for projector -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       AUDIO SYNTHESIZER (Web Audio API - Pure Zero-Dependency Paper Sound)
+       ========================================================================== */
+    let audioCtx = null;
+    let isAudioMuted = false;
+
+    function playPaperRuffle() {
+      if (isAudioMuted) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        
+        // Generate filtered noise buffer for realistic paper friction
+        const bufferSize = audioCtx.sampleRate * 0.15; // 150ms
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+
+        const noiseNode = audioCtx.createBufferSource();
+        noiseNode.buffer = buffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1400;
+        filter.Q.value = 1.8;
+
+        const gainNode = audioCtx.createGain();
+        gainNode.gain.setValueAtTime(0.01, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.35, audioCtx.currentTime + 0.04);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+
+        noiseNode.connect(filter);
+        filter.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+
+        noiseNode.start();
+      } catch (e) {
+        console.warn("Web Audio not supported or blocked", e);
+      }
+    }
+
+    function toggleAudio() {
+      isAudioMuted = !isAudioMuted;
+      document.getElementById('audioStatusText').innerText = isAudioMuted ? 'Senyap' : 'Aktif';
+    }
+
+    /* ==========================================================================
+       CHAPTER DATA & PEDAGOGICAL CONTENT (Arens Ch. 15 / SA 530 - PT NSP)
+       ========================================================================== */
+    let currentChapter = 0;
+
+    const chapters = [
+      /* -------------------------------------------------------------
+         BAB 1: PARADOKS SAMPLING & FORMULASI INTERVAL
+         ------------------------------------------------------------- */
+      {
+        tag: "BAB 1: METODOLOGI & PERENCANAAN",
+        title: "Paradoks Sampling Statistik: Dari 10.000 Menjadi 78",
+        lead: "Dalam audit PT Nusantara Surya Panel, populasi faktur penjualan kredit mencapai 10.000 transaksi bernilai Rp 14,21 Miliar. Menguji seluruh transaksi secara manual adalah pemborosan sumber daya dan tidak realistis.",
+        formula: "n = f(ARO = 5%, TER = 6,0%, EPER = 1,0%) ➔ n = 78 Faktur\nk = N / n = 10.000 / 78 = 128 (Interval Sistematis)",
+        stickyTitle: "KAIDAH ARENS HALAMAN 480:",
+        stickyText: "Ukuran populasi (N) hampir tidak mempengaruhi ukuran sampel (n) jika populasi melebihi 2.000 transaksi. Yang menentukan presisi statistik adalah risiko ARO dan toleransi deviasi TER.",
+        flapQuestion: "TEBAK LALU BUKA: Mengapa memeriksa 78 sampel sudah cukup mewakili 10.000 faktur?",
+        flapAnswer: "Hukum bilangan besar membuktikan bahwa sampling acak sistematis dengan tingkat keyakinan 95% (ARO 5%) dan toleransi kesalahan 6% memberikan jaminan matematis yang memadai tanpa perlu menguji ribuan faktur satu per satu.",
+        stageTitle: "LAB POP-UP: SIMULATOR INTERVAL GENEVA ESCAPEMENT",
+        renderRightPage: function(container) {
+          container.innerHTML = `
+            <div class="pop-up-model">
+              <svg class="model-svg" viewBox="0 0 320 200">
+                <!-- Drum Magazen Populasi -->
+                <circle cx="160" cy="100" r="75" fill="#fdfbf7" stroke="#b7791f" stroke-width="4" stroke-dasharray="8,4"/>
+                <circle cx="160" cy="100" r="45" fill="#efe8dc" stroke="#4a3b32" stroke-width="2"/>
+                <circle cx="160" cy="100" r="8" fill="#b7791f"/>
+                <!-- Roda Gigi Indeks Interval -->
+                <line id="sampleArm" x1="160" y1="100" x2="160" y2="30" stroke="#c53030" stroke-width="3" stroke-linecap="round"/>
+                <text x="160" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="#2b1810">N = 10.000</text>
+                <text x="160" y="112" text-anchor="middle" font-size="8" fill="#6b635b">FAKTUR</text>
+                <!-- Penunjuk Indeks -->
+                <path d="M 155,20 L 165,20 L 160,30 Z" fill="#c53030"/>
+              </svg>
+            </div>
+            <div class="controls-panel">
+              <div class="control-row">
+                <span>Geser Pengali Interval (k):</span>
+                <input type="range" id="intervalSlider" min="50" max="200" value="128" oninput="updateChapter1Lab(this.value)">
+                <span id="kVal" style="font-weight:700;">128</span>
+              </div>
+              <div class="control-row">
+                <button class="btn-action" onclick="spinDrum()">Putar Ekstraksi Sampel (k = 128)</button>
+              </div>
+            </div>
+            <div class="telemetry-board">
+              <div class="telemetry-cell">
+                <span class="telemetry-label">Populasi (N)</span>
+                <span class="telemetry-val">10.000</span>
+              </div>
+              <div class="telemetry-cell">
+                <span class="telemetry-label">Ukuran Sampel (n)</span>
+                <span id="nTelVal" class="telemetry-val">78</span>
+              </div>
+              <div class="telemetry-cell">
+                <span class="telemetry-label">Nilai Populasi</span>
+                <span class="telemetry-val">Rp 14,21 M</span>
+              </div>
+            </div>
+          `;
+        }
+      },
+
+      /* -------------------------------------------------------------
+         BAB 2: EVALUASI PENGENDALIAN ATRIBUT A (OTORISASI KREDIT)
+         ------------------------------------------------------------- */
+      {
+        tag: "BAB 2: PENGUJIAN PENGENDALIAN (TOC)",
+        title: "Atribut A: Caliper Otorisasi & Kegagalan Batas Kritis",
+        lead: "Auditor memeriksa 78 faktur untuk memastikan batas kredit pelanggan telah diotorisasi Direktur Pemasaran sebelum barang dikeluarkan. Hasilnya: ditemukan 2 deviasi otorisasi (FP-1028 dan FP-1039).",
+        formula: "SER = d / n = 2 / 78 = 2,56%\nCUER = 7,7% (Tabel 15-9 AICPA, ARO 5%, n = 80, d = 2)\nKriteria: CUER (7,7%) > TER (6,0%) ➔ REJECT CONTROL!",
+        stickyTitle: "MISKONSEPSI FATAL AUDITOR:",
+        stickyText: "Banyak yang mengira deviasi 2 dari 78 hanya 2,56% dan masih di bawah 6%. Padahal dalam statistik, batas atas deviasi populasi (CUER) mencapai 7,7% pada tingkat keyakinan 95%.",
+        flapQuestion: "TEBAK LALU BUKA: Mengapa SER 2,56% tetap berujung pada penolakan efektivitas?",
+        flapAnswer: "Karena ada risiko sampling (sampling risk). Pada sampel 78 dengan 2 deviasi, batas deviasi tertinggi dalam populasi sebenarnya dapat mencapai 7,7%. Karena 7,7% melampaui toleransi 6,0%, auditor tidak boleh mengandalkan pengendalian kredit!",
+        stageTitle: "LAB POP-UP: CALIPER & SEKTOR DEVIASI CUER",
+        renderRightPage: function(container) {
+          container.innerHTML = `
+            <div class="pop-up-model">
+              <svg class="model-svg" viewBox="0 0 320 200">
+                <!-- Busur Skala Batas Toleransi -->
+                <path d="M 40,150 A 120,120 0 0,1 280,150" fill="none" stroke="#e2d5c3" stroke-width="18"/>
+                <!-- Zona Hijau (0 s.d 6% TER) -->
+                <path d="M 40,150 A 120,120 0 0,1 184,36" fill="none" stroke="#31c48d" stroke-width="14"/>
+                <!-- Zona Merah (> 6% TER) -->
+                <path d="M 184,36 A 120,120 0 0,1 280,150" fill="none" stroke="#f98080" stroke-width="14"/>
+                <!-- Pasak TER = 6.0% -->
+                <line x1="184" y1="20" x2="184" y2="48" stroke="#b7791f" stroke-width="3"/>
+                <text x="184" y="16" text-anchor="middle" font-size="8" font-weight="700" fill="#b7791f">TER: 6.0%</text>
+                <!-- Jarum Defleksi CUER -->
+                <line id="cuerNeedle" x1="160" y1="150" x2="225" y2="55" stroke="#c53030" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="160" cy="150" r="10" fill="#2b1810"/>
+                <text id="needleLabel" x="235" y="45" font-size="10" font-weight="700" fill="#c53030">CUER: 7,7%</text>
+              </svg>
+            </div>
+            <div class="controls-panel">
+              <div class="control-row">
+                <span>Simulasi Jumlah Deviasi (d):</span>
+                <input type="range" id="devSlider" min="0" max="4" value="2" oninput="updateChapter2Lab(this.value)">
+                <span id="devVal" style="font-weight:700;">2 Deviasi</span>
+              </div>
+            </div>
+            <div class="telemetry-board">
+              <div class="telemetry-cell">
+                <span class="telemetry-label">Status TOC</span>
+                <span id="tocStatus" class="telemetry-val" style="color:var(--accent-red);">DITOLAK</span>
+              </div>
+              <div class="telemetry-cell">
+                <span class="telemetry-label">Control Risk (CR)</span>
+                <span id="crStatus" class="telemetry-val" style="color:var(--accent-red);">TINGGI (HIGH)</span>
+              </div>
+              <div class="telemetry-cell">
+                <span class="telemetry-label">Tindakan Lanjutan</span>
+                <span class="telemetry-val">Perluas Uji ECL</span>
+              </div>
+            </div>
+          `;
+        }
+      },
+
+      /* -------------------------------------------------------------
+         BAB 3: ATRIBUT B (BUKTI DO FISIK) VS FRAUD SKEPTICISM
+         ------------------------------------------------------------- */
+      {
+        tag: "BAB 3: SKEPTISISME PROFESIONAL (SA 240)",
+        title: "Atribut B: Bukti Pengiriman DO & Perangkap Fraud",
+        lead: "Pada Atribut B (kelengkapan Surat Jalan/DO bertandatangan), auditor menemukan 1 deviasi (FP-1062 senilai Rp 155,4 Juta). Secara statistik, CUER = 5,8% <= TER 6,0% (lolos kuantitatif). Namun skeptisisme menguak kecurangan!",
+        formula: "CUER = 5,8% <= TER 6,0% (Lolos Kuantitatif)\nTemuan Fraud: FP-1062 terbit 31 Okt 2023 tanpa DO fisik.\nKonfirmasi Pelanggan: Menolak transaksi (Sham Sale).",
+        stickyTitle: "PRINSIP ARENS TENTANG FRAUD:",
+        stickyText: "Analisis kualitatif harus selalu mendampingi evaluasi statistik. Suatu transaksi fiktif yang disengaja manajemen tidak boleh dianggap sekadar deviasi acak biasa!",
+        flapQuestion: "TEBAK LALU BUKA: Mengapa auditor tidak boleh mengabaikan 1 deviasi ini padahal lolos 5,8%?",
+        flapAnswer: "Karena FP-1062 bukan kekeliruan administrasi, melainkan transaksi fiktif di penutupan periode untuk menggelembungkan laba. Standar SA 240 mewajibkan perlakuan investigasi fraud terpisah!",
+        stageTitle: "LAB POP-UP: KATUP EJEKSI PNEUMATIK FRAUD DIVERTER",
+        renderRightPage: function(container) {
+          container.innerHTML = `
+            <div class="pop-up-model">
+              <svg class="model-svg" viewBox="0 0 320 200">
+                <!-- Saluran Konveyor Dokumen -->
+                <rect x="30" y="80" width="260" height="20" fill="#d8cbba" rx="4"/>
+                <!-- Pintu Jebakan Ejeksi (Trapdoor) -->
+                <line id="trapDoorLine" x1="160" y1="80" x2="200" y2="120" stroke="#c53030" stroke-width="5" stroke-linecap="round"/>
+                <!-- Kotak Fraud FP-1062 Terlempar -->
+                <rect id="fraudBox" x="175" y="130" width="60" height="35" fill="#fde8e8" stroke="#c53030" stroke-width="2" rx="3"/>
+                <text x="205" y="145" text-anchor="middle" font-size="7" font-weight="700" fill="#9b1c1c">FP-1062</text>
+                <text x="205" y="157" text-anchor="middle" font-size="6.5" fill="#c53030">Rp 155,4 Jt</text>
+                <!-- Saluran Normal Lolos -->
+                <line x1="200" y1="80" x2="290" y2="80" stroke="#31c48d" stroke-width="4"/>
+                <text x="245" y="72" text-anchor="middle" font-size="7" font-weight="700" fill="#047857">77 FAKTUR SAH</text>
+              </svg>
+            </div>
+            <div class="controls-panel">
+              <div class="control-row">
+                <span>Status Investigasi Konfirmasi:</span>
+                <button class="btn-action" onclick="tripFraudTrap()">Tarik Tuas Investigasi Fraud</button>
+              </div>
+            </div>
+            <div class="telemetry-board">
+              <div class="telemetry-cell">
+                <span class="telemetry-label">CUER Atribut B</span>
+                <span class="telemetry-val">5,8% (Lolos)</span>
+              </div>
+              <div class="telemetry-cell">
+                <span class="telemetry-label">Klasifikasi Temuan</span>
+                <span class="telemetry-val" style="color:var(--accent-red);">FRAUD / SHAM</span>
+              </div>
+              <div class="telemetry-cell">
+                <span class="telemetry-label">Rekomendasi AJE</span>
+                <span class="telemetry-val">AJE-01: Batal Omzet</span>
+              </div>
+            </div>
+          `;
+        }
+      },
+
+      /* -------------------------------------------------------------
+         BAB 4: REKONSILIASI NERACA AJE & SELEKTOR OPINI
+         ------------------------------------------------------------- */
+      {
+        tag: "BAB 4: EVALUASI MATERIALITAS & OPINI",
+        title: "Timbangan Agat Penyeimbang AJE & Opini Audit",
+        lead: "Auditor merumuskan 3 usulan jurnal penyesuaian (AJE) berimbang senilai Rp 245,4 Juta. Karena salah saji piutang Rp 200,4 Jt melampaui batas materialitas pelaksanaan (TE Rp 90,7 Jt), opini audit dipertaruhkan.",
+        formula: "AJE-01: Batal Penjualan Fiktif FP-1062 (Rp 155,4 Jt)\nAJE-02: Catat Retur Rusak PT Berkah (Rp 45,0 Jt)\nAJE-03: Tambahan Cadangan Penurunan Nilai ECL (Rp 45,0 Jt)\nΣ Debet (Rp 245,4 Jt) ≡ Σ Kredit (Rp 245,4 Jt)",
+        stickyTitle: "STANDAR SA 700 / SA 705:",
+        stickyText: "Jika manajemen setuju membukukan seluruh AJE, laporan disajikan wajar tanpa pengecualian (WTP). Jika manajemen menolak AJE-01, opini harus Wajar Dengan Pengecualian (WDP).",
+        flapQuestion: "TEBAK LALU BUKA: Mengapa penolakan AJE-01 berujung WDP, bukan Tidak Wajar (TW)?",
+        flapAnswer: "Karena dampak salah saji Rp 155,4 Juta bersifat material (melampaui TE dan PM) namun terbatas pada akun penjualan dan piutang, serta tidak bersifat pervasif terhadap seluruh kelangsungan usaha entitas.",
+        stageTitle: "LAB POP-UP: NERACA TIMBANGAN DUAL-PAN & SELEKTOR OPINI",
+        renderRightPage: function(container) {
+          container.innerHTML = `
+            <div class="pop-up-model">
+              <svg class="model-svg" viewBox="0 0 320 200">
+                <!-- Fulcrum Timbangan -->
+                <polygon points="160,110 150,150 170,150" fill="#6b635b"/>
+                <!-- Lengan Timbangan Seimbang -->
+                <line id="balanceBeam" x1="70" y1="110" x2="250" y2="110" stroke="#2b1810" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="160" cy="110" r="5" fill="#b7791f"/>
+                <!-- Cawan Kiri (Debet) -->
+                <line x1="70" y1="110" x2="70" y2="135" stroke="#718096" stroke-width="1.5"/>
+                <path d="M 50,135 Q 70,150 90,135 Z" fill="#efe8dc" stroke="#2b1810"/>
+                <text x="70" y="130" text-anchor="middle" font-size="7" font-weight="700" fill="#2b6cb0">Σ DEBET</text>
+                <!-- Cawan Kanan (Kredit) -->
+                <line x1="250" y1="110" x2="250" y2="135" stroke="#718096" stroke-width="1.5"/>
+                <path d="M 230,135 Q 250,150 270,135 Z" fill="#efe8dc" stroke="#2b1810"/>
+                <text x="250" y="130" text-anchor="middle" font-size="7" font-weight="700" fill="#276749">Σ KREDIT</text>
+                <!-- Teks Seimbang -->
+                <text x="160" y="170" text-anchor="middle" font-size="9" font-weight="700" fill="#276749">TIE-IN: Rp 245.400.000</text>
+              </svg>
+            </div>
+            <div class="controls-panel">
+              <div class="control-row">
+                <span>Keputusan Manajemen PT NSP:</span>
+                <select id="mgmtSelect" onchange="updateChapter4Opinion(this.value)" style="padding:4px 8px; border-radius:4px; font-size:0.75rem;">
+                  <option value="reject">Tolak AJE-01 (Kondisi Lapangan)</option>
+                  <option value="accept">Setujui Seluruh Penyesuaian</option>
+                </select>
+              </div>
+            </div>
+            <div class="telemetry-board">
+              <div class="telemetry-cell">
+                <span class="telemetry-label">Salah Saji Laba</span>
+                <span id="misstateTel" class="telemetry-val" style="color:var(--accent-red);">Rp 155,4 Jt (>PM)</span>
+              </div>
+              <div class="telemetry-cell">
+                <span class="telemetry-label">Keseimbangan AJE</span>
+                <span class="telemetry-val" style="color:var(--accent-green);">100% BALANCED</span>
+              </div>
+              <div class="telemetry-cell">
+                <span class="telemetry-label">Formulasi Opini</span>
+                <span id="opinionTel" class="telemetry-val" style="color:var(--accent-gold);">WDP (QUALIFIED)</span>
+              </div>
+            </div>
+          `;
+        }
+      },
+
+      /* -------------------------------------------------------------
+         BAB 5: RUANG UJI KOMPETENSI AUDITOR (CHALLENGE MINI-GAME)
+         ------------------------------------------------------------- */
+      {
+        tag: "BAB 5: UJI KOMPETENSI & EVALUASI",
+        title: "Tantangan Auditor: Evaluasi Temuan Sampling PT NSP",
+        lead: "Uji ketajaman analisis Anda sebagai ketua tim audit independen KAP Drs. Hanif & Rekan. Jawablah skenario nyata di bawah ini untuk melihat akurasi keputusan audit Anda.",
+        formula: "Kriteria Kelulusan Auditor:\n• Skor Minimal: 2 dari 2 Skenario Benar (100% Akurasi)\n• Kepatuhan Terhadap Standar: SA 530, SA 240, dan SA 705",
+        stickyTitle: "INSTRUKSI UJI:",
+        stickyText: "Pilih opsi terbaik pada masing-masing pertanyaan di lembar kerja sebelah kanan. Umpan balik korektif otomatis akan diberikan langsung.",
+        flapQuestion: "PENGINGAT KUNCI SEBELUM MENJAWAB:",
+        flapAnswer: "Jangan pernah mengabaikan deviasi dokumen hanya karena secara agregat persentase sampel terlihat kecil. Keberadaan satu bukti kecurangan yang disengaja mengubah total strategi penugasan audit!",
+        stageTitle: "LAB POP-UP: AUDITOR ASSESSMENT ENGINE",
+        renderRightPage: function(container) {
+          container.innerHTML = `
+            <div style="width:100%; height:100%; display:flex; flex-direction:column; justify-content:space-between;">
+              <div id="quizBlock">
+                <p style="font-size:0.8rem; font-weight:700; margin-bottom:6px; color:#2b1810;">
+                  Skenario 1: Pada Atribut A, diperoleh CUER = 7,7% sementara TER = 6,0%. Keputusan kontrol apa yang wajib diambil?
+                </p>
+                <div class="quiz-card" onclick="submitAnswer(1, false, this)">
+                  A. Menerima kontrol karena deviasi sampel hanya 2 dari 78 faktur (2,56%).
+                </div>
+                <div class="quiz-card" onclick="submitAnswer(1, true, this)">
+                  B. Menolak kontrol, menetapkan Control Risk TINGGI, dan memperluas uji substantif piutang.
+                </div>
+
+                <p style="font-size:0.8rem; font-weight:700; margin:10px 0 6px 0; color:#2b1810;">
+                  Skenario 2: Jika manajemen menolak menghapus faktur fiktif FP-1062 (Rp 155,4 Juta), opini apa yang diterbitkan?
+                </p>
+                <div class="quiz-card" onclick="submitAnswer(2, true, this)">
+                  A. Opini Wajar Dengan Pengecualian (WDP) karena salah saji material namun tidak pervasif.
+                </div>
+                <div class="quiz-card" onclick="submitAnswer(2, false, this)">
+                  B. Opini Wajar Tanpa Pengecualian (WTP) dengan paragraf penjelas.
+                </div>
+              </div>
+
+              <div id="quizScoreBoard" style="background:#fff; border:1px solid #decbb5; padding:8px 12px; border-radius:6px; display:flex; justify-content:space-between; align-items:center; font-family:var(--font-mono); font-size:0.75rem;">
+                <span>Hasil Skor: <strong id="scoreDisplay">0 / 2</strong></span>
+                <span id="starRating">⭐⭐ (Siap Uji)</span>
+              </div>
+            </div>
+          `;
+        }
+      }
+    ];
+
+    /* ==========================================================================
+       RENDER CHAPTER & PAGE-TURNING ENGINE
+       ========================================================================== */
+    function renderBook() {
+      const ch = chapters[currentChapter];
+
+      // Render Left Page
+      const left = document.getElementById('pageLeft');
+      left.innerHTML = `
+        <div class="chapter-tag">${ch.tag}</div>
+        <h2 class="page-title">${ch.title}</h2>
+        <p class="lead-text">${ch.lead}</p>
+        <div class="formula-card">
+          <pre style="margin:0; font-family:inherit; white-space:pre-wrap;">${ch.formula}</pre>
+        </div>
+        <div class="flap-container" id="chapterFlap">
+          <div class="flap-prompt">🔍 ${ch.flapQuestion}</div>
+          <div class="flap-lid" onclick="toggleFlap()">
+            <span>Klik Untuk Membuka Lipatan Kertas (Reveal)</span>
+            <span>▼</span>
+          </div>
+          <div class="flap-content">
+            ${ch.flapAnswer}
+          </div>
+        </div>
+        <div class="sticky-note">
+          <strong>${ch.stickyTitle}</strong>
+          ${ch.stickyText}
+        </div>
+      `;
+
+      // Render Right Page
+      const right = document.getElementById('pageRight');
+      right.innerHTML = `
+        <div class="pop-up-stage">
+          <div class="stage-header">
+            <span class="stage-title">${ch.stageTitle}</span>
+            <span style="font-size:0.7rem; color:#718096; font-family:var(--font-mono);">MODEL POP-UP AKTIF</span>
+          </div>
+          <div id="interactiveCanvasArea" class="stage-interactive-area">
+            <!-- Injected by Chapter Handler -->
+          </div>
+        </div>
+      `;
+
+      ch.renderRightPage(document.getElementById('interactiveCanvasArea'));
+      document.getElementById('pageNumberLabel').innerText = `Bab ${currentChapter + 1} / ${chapters.length}`;
+      playPaperRuffle();
+    }
+
+    function toggleFlap() {
+      const flap = document.getElementById('chapterFlap');
+      if (flap) {
+        flap.classList.toggle('open');
+        playPaperRuffle();
+      }
+    }
+
+    function prevChapter() {
+      if (currentChapter > 0) {
+        currentChapter--;
+        renderBook();
+      }
+    }
+
+    function nextChapter() {
+      if (currentChapter < chapters.length - 1) {
+        currentChapter++;
+        renderBook();
+      }
+    }
+
+    /* ==========================================================================
+       INTERACTIVE LAB HANDLERS & LOGIC ENGINES
+       ========================================================================== */
+    // Bab 1 Handler
+    function updateChapter1Lab(val) {
+      document.getElementById('kVal').innerText = val;
+      const n = Math.round(10000 / val);
+      document.getElementById('nTelVal').innerText = n;
+      const arm = document.getElementById('sampleArm');
+      if (arm) {
+        const deg = (val * 3) % 360;
+        arm.setAttribute('transform', `rotate(${deg}, 160, 100)`);
+      }
+    }
+
+    function spinDrum() {
+      playPaperRuffle();
+      const arm = document.getElementById('sampleArm');
+      if (arm) {
+        arm.animate([
+          { transform: 'rotate(0deg, 160, 100)' },
+          { transform: 'rotate(720deg, 160, 100)' }
+        ], { duration: 800, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+      }
+    }
+
+    // Bab 2 Handler
+    function updateChapter2Lab(val) {
+      const devVal = parseInt(val);
+      document.getElementById('devVal').innerText = `${devVal} Deviasi`;
+      const needle = document.getElementById('cuerNeedle');
+      const label = document.getElementById('needleLabel');
+      const tocStatus = document.getElementById('tocStatus');
+      const crStatus = document.getElementById('crStatus');
+
+      // Kalkulasi Aproksimasi CUER
+      const cuers = [3.8, 5.8, 7.7, 9.5, 11.2];
+      const cuerVal = cuers[devVal];
+
+      if (needle && label) {
+        const x2 = 160 + (cuerVal - 6) * 16;
+        needle.setAttribute('x2', Math.min(270, Math.max(50, x2)));
+        label.innerText = `CUER: ${cuerVal}%`;
+      }
+
+      if (cuerVal > 6.0) {
+        tocStatus.innerText = "DITOLAK";
+        tocStatus.style.color = "var(--accent-red)";
+        crStatus.innerText = "TINGGI (HIGH)";
+        crStatus.style.color = "var(--accent-red)";
+      } else {
+        tocStatus.innerText = "DITERIMA";
+        tocStatus.style.color = "var(--accent-green)";
+        crStatus.innerText = "RENDAH (LOW)";
+        crStatus.style.color = "var(--accent-green)";
+      }
+      playPaperRuffle();
+    }
+
+    // Bab 3 Handler
+    function tripFraudTrap() {
+      playPaperRuffle();
+      const door = document.getElementById('trapDoorLine');
+      const box = document.getElementById('fraudBox');
+      if (door && box) {
+        door.setAttribute('x2', '180');
+        door.setAttribute('y2', '140');
+        box.animate([
+          { transform: 'translateY(0)' },
+          { transform: 'translateY(15px)' }
+        ], { duration: 300, fill: 'forwards' });
+      }
+    }
+
+    // Bab 4 Handler
+    function updateChapter4Opinion(val) {
+      playPaperRuffle();
+      const beam = document.getElementById('balanceBeam');
+      const misstate = document.getElementById('misstateTel');
+      const opinion = document.getElementById('opinionTel');
+
+      if (val === 'accept') {
+        misstate.innerText = "Rp 0 (Terkoreksi)";
+        misstate.style.color = "var(--accent-green)";
+        opinion.innerText = "WTP (UNMODIFIED)";
+        opinion.style.color = "var(--accent-green)";
+        if (beam) beam.setAttribute('transform', 'rotate(0, 160, 110)');
+      } else {
+        misstate.innerText = "Rp 155,4 Jt (>PM)";
+        misstate.style.color = "var(--accent-red)";
+        opinion.innerText = "WDP (QUALIFIED)";
+        opinion.style.color = "var(--accent-gold)";
+        if (beam) beam.setAttribute('transform', 'rotate(-3, 160, 110)');
+      }
+    }
+
+    // Bab 5 Challenge Quiz
+    let userScore = 0;
+    const answered = { 1: false, 2: false };
+
+    function submitAnswer(qNum, isCorrect, element) {
+      if (answered[qNum]) return;
+      answered[qNum] = true;
+      playPaperRuffle();
+
+      if (isCorrect) {
+        element.classList.add('correct');
+        userScore++;
+      } else {
+        element.classList.add('wrong');
+      }
+
+      document.getElementById('scoreDisplay').innerText = `${userScore} / 2`;
+      const star = document.getElementById('starRating');
+      if (userScore === 2) {
+        star.innerText = "⭐⭐⭐ Sempurna (Kompeten)";
+        star.style.color = "var(--accent-green)";
+      } else if (userScore === 1) {
+        star.innerText = "⭐⭐ Cukup Baik";
+      }
+    }
+
+    /* ==========================================================================
+       TEACHER MODE PRESENTATION ENGINE
+       ========================================================================== */
+    function toggleTeacherMode() {
+      const modal = document.getElementById('teacherModal');
+      const content = document.getElementById('teacherModalContent');
+      const activeStage = document.getElementById('interactiveCanvasArea');
+
+      modal.classList.toggle('active');
+
+      if (modal.classList.contains('active') && activeStage) {
+        content.innerHTML = `
+          <div style="width:100%; max-width:800px; transform:scale(1.2); transform-origin:center top;">
+            ${activeStage.innerHTML}
+          </div>
+        `;
+      } else {
+        content.innerHTML = "";
+      }
+    }
+
+    // Keyboard Shortcuts (Arrow Left/Right to flip pages)
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') nextChapter();
+      if (e.key === 'ArrowLeft') prevChapter();
+      if (e.key === 'Escape') {
+        const modal = document.getElementById('teacherModal');
+        if (modal && modal.classList.contains('active')) toggleTeacherMode();
+      }
+    });
+
+    // Inisialisasi Buku pada Bab 1
+    renderBook();
+  </script>
+</body>
+</html>
