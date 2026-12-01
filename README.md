@@ -39,4 +39,4 @@ Diorama interaktif single html
 - Diorama_Interaktif_3D_KKP_PT_KMI.html
 
 ### Chapter 19 – Video AI
-Naskah video (Naskah 1–4) dan hasil video AI: `Link Akses Video AI.mp4`.
+Hasil video AI: `Link Akses Video AI.mp4`.
